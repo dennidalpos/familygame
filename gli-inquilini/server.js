@@ -274,6 +274,8 @@ if(main){
  }
  if(!tls)console.warn('Connessione in chiaro. Usa solo reti fidate. Per HTTPS imposta INQUILINI_CERT e INQUILINI_KEY.')
  console.log('QR sul PC:',url)
+ // Ctrl+C is the normal way to close: exit cleanly so the launcher does not report an error.
+ process.once('SIGINT',()=>{console.log('Server chiuso.');app.server.close();process.exit(0)})
  if(process.argv.includes('--open')&&process.env.INQUILINI_NO_OPEN!=='1')
   spawn('explorer.exe',[url],{stdio:'ignore'}).on('error',()=>console.error('Apri '+url)).unref()
 }
