@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gli inquilini</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="/guide.css">
 <canvas id="scene"></canvas><div id="shade"></div>
 <main id="menu">
@@ -27,8 +27,8 @@
 </main>
 <div id="hud" hidden>
 <header><span id="place"></span><span id="clock"></span><span id="hits"></span></header>
-<div id="notice"></div><div id="caption"></div><div id="cue"></div>
-<div id="guide" role="status"><span id="arrow" hidden><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 1.5 21 21l-9-5-9 5z" fill="currentColor"/></svg></span><div><strong id="goal"></strong><span id="how"></span></div></div>
+<div id="notice"><span id="noticeText"></span><button type="button" class="fold" id="noticeClose" aria-label="Chiudi avviso">×</button></div><div id="caption"></div><div id="cue"></div>
+<div id="guide" role="status"><span id="arrow" hidden><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 1.5 21 21l-9-5-9 5z" fill="currentColor"/></svg></span><div><strong id="goal"></strong><span id="how"></span></div><button type="button" class="fold" id="fold" aria-controls="how" aria-expanded="true" aria-label="Nascondi dettagli">×</button></div>
 <div id="pad"><div id="knob"></div><svg id="feet" viewBox="0 0 32 32" width="25" fill="currentColor"><ellipse cx="9" cy="15" rx="5" ry="8"/><circle cx="10" cy="27" r="3"/><ellipse cx="23" cy="8" rx="5" ry="8"/><circle cx="22" cy="20" r="3"/></svg></div>
 <div id="look"></div>
 <div class="hud-actions"><a class="home-link" href="/" aria-label="Torna alla home">Home</a><button id="quit" class="line" aria-label="Chiudi stanza">×</button></div>
@@ -36,7 +36,7 @@
 </div>
 <div id="fx" aria-hidden="true"></div><div id="grain" aria-hidden="true"></div>
 <button id="sound" class="line" aria-label="Audio"></button>
-<script defer src="engine.js"></script><script type="module" src="client.js?v=3"></script>
+<script defer src="engine.js"></script><script type="module" src="client.js?v=4"></script>
 <script type="module" src="/guide.js"></script>
 </html>
 

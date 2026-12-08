@@ -16,6 +16,19 @@ write('status',cleartext?'Connessione in chiaro · Usa solo un Wi-Fi fidato':'Du
 const views=['Lui non sa di essere il bambino. Crede di essere venuto a svuotare l’interno 7. Ogni domenica, al telefono, sua madre gli diceva di non tornare mai. Lui pensava che fosse il dolore a parlare.','Per l’assemblea non sei mai uscito dal palazzo. Il bambino del 1994 è ancora qui, e tu sei l’estraneo che ne porta la faccia. Chi ti insegue non ti odia: applica il regolamento. Articolo 7.']
 let ws,token,index,r,yaw=0,pitch=0,joy=[0,0],keys=new Set(),retry,lastNet=0,seen=0,caption='',until=0,ghost=0
 let me,other,last=0
+// Banners: each new message stays in full for a few seconds, then folds away.
+// Digits are ignored so a countdown does not count as a new message.
+let folds={}
+function banner(id,text,now,ms){
+ const key=text.replace(/\d+/g,'#'),b=folds[id]??={}
+ if(b.key!==key){b.key=key;b.at=now;b.closed=false}
+ return !!text&&!b.closed&&now-b.at<ms
+}
+$('fold').onclick=()=>{
+ const b=folds.how??={},now=performance.now()
+ if(b.closed||now-b.at>=6000){b.at=now;b.closed=false}else b.closed=true
+}
+$('noticeClose').onclick=()=>{(folds.notice??={}).closed=true}
 let scareAt=-Infinity,shake=0,danger=0,said={},quietSince=0,ambient=15
 // Captions always match the clip that is playing.
 onVoice((id,seconds)=>{caption=id?'«'+copione[id]+'»':'';until=id?performance.now()+seconds*1000+400:0})
@@ -86,7 +99,7 @@ function state(next){
   write('roomType',(r.fast?'Collaudo · 45 + 45 s':'Duello · 8 + 3 min')+'   /   '+r.code+(cleartext?' · In chiaro':''))
   if(game){
    document.querySelector('.quick-guide[open]')?.close()
-   me=other=null;yaw=p.yaw;pitch=0;until=0;seen=0;ghost=12;said={};quietSince=0;shake=0;ambient=15
+   folds={};me=other=null;yaw=p.yaw;pitch=0;until=0;seen=0;ghost=12;said={};quietSince=0;shake=0;ambient=15
   }else if(r.stage==='wait'){
    write('roomTitle','Stanza '+r.code)
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
@@ -278,11 +291,16 @@ function frame(now){
   write('hits','Colpi '+'●'.repeat(r.hits)+'○'.repeat(3-r.hits))
   const hint=r.events.find(e=>e.kind==='hint')
   $('notice').classList.toggle('hint',!safe&&!!hint)
-  write('notice',safe?(p.runner?'Invisibile':'Fuggitivo invisibile')+' · '+Math.ceil(r.safe-r.t)+' s':hint?(p.runner?'Le lampade ti hanno visto: muoviti':'Lampade rosse · '+hint.place+' · '+floors[hint.f]):'')
+  const notice=safe?(p.runner?'Invisibile':'Fuggitivo invisibile')+' · '+Math.ceil(r.safe-r.t)+' s':hint?(p.runner?'Le lampade ti hanno visto: muoviti':'Lampade rosse · '+hint.place+' · '+floors[hint.f]):''
+  write('noticeText',notice);show('notice',banner('notice',notice,now,7000))
   write('caption',now<until?caption:'')
   const running=Math.hypot(...Object.values(direction()))>.59
   $('feet').style.visibility=running?'visible':'hidden'
   if(!overlay&&me)trail=compass(p,safe)
+  const full=!overlay&&banner('how',$('how').textContent,now,6000)
+  show('how',full);$('guide').classList.toggle('folded',!full)
+  const fold=$('fold');fold.textContent=full?'×':'i'
+  fold.setAttribute('aria-expanded',full);fold.setAttribute('aria-label',full?'Nascondi dettagli':'Mostra dettagli')
   // Danger rises as the two players close in: heartbeat, vignette, torch sputter.
   const d=me&&other?Math.hypot(other.x-me.x,other.z-me.z,(other.f-me.f)*6):r.near??99
   danger+=((overlay?0:Math.max(0,Math.min(1,(9-d)/7))*(p.runner?1:.55))-danger)*Math.min(1,dt*3)

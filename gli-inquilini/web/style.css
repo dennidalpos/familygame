@@ -45,11 +45,15 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;backgr
 #overlay{display:grid;place-content:center;text-align:center;background:radial-gradient(#0a0505d9,#000000f0);font:clamp(16px,2.6vw,24px)/1.45 Georgia;white-space:pre-line;padding:50px;color:#e6dccd}
 #overlay::first-line{font-size:clamp(30px,5.4vw,52px);color:var(--ember);text-shadow:0 0 22px #ff2a1a77;letter-spacing:-.02em}
 #notice,#caption{position:absolute;background:#070708d9;padding:5px 10px;border-radius:3px;font-size:14px}
-#notice{left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:53%;top:118px;color:var(--gold)}
+#notice{z-index:1;display:flex;align-items:center;gap:8px;padding-right:4px;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:53%;top:118px;color:var(--gold)}
 #caption{left:50%;transform:translateX(-50%);bottom:8%;max-width:min(62%,640px);text-align:center;font:italic 19px/1.35 Georgia;color:#fff;border-left:3px solid var(--blood);padding:6px 12px}
-#notice:empty,#caption:empty{display:none}
+#caption:empty{display:none}
+/* In-game banners shrink after a few seconds; the × folds them at once. */
+.fold{flex:none;width:32px;min-height:32px;padding:0;font-size:20px;line-height:1;color:#cfc6b8;background:transparent;border:0;box-shadow:none}
+.fold:hover{color:#fff;box-shadow:none}
+#guide.folded #fold{font-size:15px;font-style:italic;font-family:Georgia,serif}
 /* Compass: big arrow, distance and the one thing to do next. */
-#guide{position:absolute;top:46px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#060607cc;border:1px solid #e8dccb22;border-radius:6px;padding:6px 14px 6px 10px;max-width:min(60%,520px)}
+#guide{z-index:1;position:absolute;top:46px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#060607cc;border:1px solid #e8dccb22;border-radius:6px;padding:6px 14px 6px 10px;max-width:min(60%,520px)}
 #guide strong{display:block;font-size:14px;letter-spacing:.06em;color:var(--gold)}
 #guide span#how{display:block;font-size:13px;color:#cfc6b8}
 #guide.open{border-color:#ff3a2a88;box-shadow:0 0 22px #ff2a1a44}

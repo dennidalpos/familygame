@@ -71,6 +71,11 @@ try{
  await a.waitForSelector('#hud');await a.waitForSelector('#overlay',{state:'hidden'})
  const f=r.first?0:1,runner=pages[f],hunter=pages[1-f],P=r.ps[f],Q=r.ps[1-f]
  await shot(runner,'play')
+ // Banners fold on their own after a few seconds; the button reopens or closes them.
+ assert.equal(await runner.locator('#how').isVisible(),true)
+ await runner.waitForSelector('#how',{state:'hidden',timeout:8000});await shot(runner,'play-folded')
+ await runner.tap('#fold');await runner.waitForSelector('#how')
+ await runner.tap('#fold');await runner.waitForSelector('#how',{state:'hidden'})
  const box=await runner.locator('#pad').boundingBox()
  const cdp=await runner.context().newCDPSession(runner)
  const touch=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{id:1,x:box.x+box.width/2,y:box.y+10},{id:2,x,y:180}]:[]})
