@@ -11,43 +11,16 @@ import {spawn} from 'node:child_process'
 import {pathToFileURL} from 'node:url'
 import {WebSocketServer} from 'ws'
 import QR from 'qrcode'
-import {start,tick} from './rules.js'
-import {sight,doors} from './web/map.js'
+import * as inquilini from './rules.js'
+import {giochi,pages} from './web/kit/giochi.js'
+// Every story plays by the same contract: start, tick, input, view, seconds, secret.
+const rules={inquilini}
+export const playable=Object.keys(rules)
 const engine=readFileSync(new URL('./node_modules/babylonjs/babylon.js',import.meta.url))
 const compressed=gzipSync(engine)
 const version=createHash('sha256').update(engine).digest('hex')
 export const privateIP=ip=>isIPv4(ip)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
 const loop='127.0.0.1'
-const sounds=new WeakMap()
-function eventsFor(r,p,hidden){
- return r.events.flatMap(e=>{
-  if(e.runner===p.runner||e.kind==='hint')return [e]
-  if(e.kind==='door')return []
-  // Freeze the cue at first delivery so moving cannot triangulate old sounds.
-  if(!sounds.has(e)){
-   const radius=e.kind==='slam'?16:9
-   const d=Math.hypot(e.x-p.x,e.z-p.z,(e.f-p.f)*7)
-   const angle=Math.round(Math.atan2(e.x-p.x,e.z-p.z)*4/Math.PI)*Math.PI/4
-   sounds.set(e,d>radius?null:{kind:e.kind,n:e.n,t:e.t,runner:e.runner,angle,volume:d<radius/3?.9:d<2*radius/3?.55:.2})
-  }
-  const cue=sounds.get(e)
-  if(!cue)return []
-  // The door index pins the slam to a spot: only for a door the listener can see.
-  const door=doors[e.i]
-  return [e.kind==='slam'&&!hidden&&!e.concealed&&door&&sight(p,{...door,ramp:false})?{...cue,i:e.i}:cue]
- })
-}
-// The opponent's position leaves the server only while it could be on screen (plus a short grace
-// against flicker at corners); otherwise just a coarse distance for the heartbeat, within 9 m.
-function visible(r,u,i,now){
- const me=r.ps[i],j=1-i,them=r.ps[j]
- const hidden=them.runner&&r.t>=0&&r.t<r.safe
- if(hidden)return {ps:r.ps.map((p,k)=>k===j?null:p),hidden,near:null}
- if(sight(me,them))u.sight=now+400
- if(now<(u.sight??0))return {ps:r.ps,hidden,near:null}
- const d=Math.hypot(them.x-me.x,them.z-me.z,(them.f-me.f)*6)
- return {ps:r.ps.map((p,k)=>k===j?null:p),hidden,near:d<9?Math.round(d):null}
-}
 export function create(tls,bindIP,{localPlay=false}={}){
  const interfaces=networkInterfaces()
  const available=[...new Set(Object.values(interfaces).flat().filter(n=>!n.internal&&privateIP(n.address)).map(n=>n.address))]
@@ -82,7 +55,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
    // Pages load only their own files and talk only to this server.
    const csp="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' "+(tls?'wss':'ws')+'://'+req.headers.host+"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
    const local=req.socket.localAddress===loop&&req.socket.remoteAddress===loop
-   if(!localPlay&&local&&['/','/index.html','/inquilini.html'].includes(path))
+   if(!localPlay&&local&&['/','/index.html','/entra.html',...pages.map(p=>'/'+p)].includes(path))
     return res.writeHead(302,{Location:'/pc'}).end()
    if(path==='/pc'||path.startsWith('/pc/')){
     if(!local||!['GET','HEAD'].includes(req.method))throw Error()
@@ -104,15 +77,15 @@ export function create(tls,bindIP,{localPlay=false}={}){
     const networks=ips.map(ip=>({ip,url:url(ip),
      name:Object.keys(interfaces).find(name=>interfaces[name].some(n=>n.address===ip))}))
     const summary=[...rooms.values()].map(r=>({
-     code:r.code,stage:r.pause!=null?'pause':r.stage,fast:r.fast,
+     code:r.code,game:r.game,stage:r.pause!=null?'pause':r.stage,fast:r.fast,
      connected:r.users.filter(u=>u.s?.readyState===1).length,
-     seconds:r.stage==='play'?Math.max(0,Math.ceil((r.fast?90:660)-Math.max(0,r.t))):null
+     seconds:r.stage==='play'?rules[r.game].seconds(r):null
     }))
     res.setHeader('Content-Type','application/json')
     return res.end(JSON.stringify({networks,rooms:summary}))
    }
    const file=path==='/'?'index.html':path.slice(1)
-   if(!/^(?:(?:tex|voce)\/)?[\w-]+\.(js|html|css|wav|mp3|woff2|svg|jpg|png)$/.test(file))throw Error()
+   if(!/^(?:(?:tex|kit|negativo|marea|onda|voce(?:\/(?:negativo|marea|onda))?)\/)?[\w-]+\.(js|html|css|wav|mp3|woff2|svg|jpg|png)$/.test(file))throw Error()
    res.setHeader('Cache-Control','no-cache')
    if(file==='engine.js'){
     const gzip=(req.headers['accept-encoding']||'').split(',').some(v=>{
@@ -129,7 +102,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
    }
    let data=await readFile(new URL('./web/'+file,import.meta.url))
    if(file.endsWith('.html'))res.setHeader('Content-Security-Policy',csp)
-   if(file==='inquilini.html')data=data.toString().replace('src="engine.js"','src="engine.js?v='+version+'"')
+   if(file.endsWith('.html'))data=data.toString().replace('src="engine.js"','src="engine.js?v='+version+'"')
    res.setHeader('Content-Type',({js:'text/javascript',html:'text/html',css:'text/css',wav:'audio/wav',mp3:'audio/mpeg',woff2:'font/woff2',svg:'image/svg+xml',jpg:'image/jpeg',png:'image/png'})[file.split('.').pop()])
    res.end(data)
   }catch{res.writeHead(404).end()}
@@ -162,7 +135,9 @@ export function create(tls,bindIP,{localPlay=false}={}){
       if(rooms.size>=32)return error('Troppe stanze aperte.')
       let code
       do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-      rooms.set(code,r={code,owner:ip,users:[],fast:m.fast===true,stage:'wait'})
+      const game=m.game??'inquilini'
+      if(!Object.hasOwn(rules,game))return error('Gioco non disponibile.')
+      rooms.set(code,r={code,game,owner:ip,users:[],fast:m.fast===true,stage:'wait'})
      }else{
       r=rooms.get(m.code)
       if(!(m.token&&r?.users.some(v=>v.token===m.token))&&!allow(ip,'join',12))return error('Troppi tentativi. Riprova tra un minuto.')
@@ -178,7 +153,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
      }
      clearTimeout(deadline);settle()
      Object.assign(u,{s,last:performance.now(),active:false})
-     send(s,{token:u.token,code:r.code,index:r.users.indexOf(u)})
+     send(s,{token:u.token,code:r.code,game:r.game,page:giochi[r.game].page,index:r.users.indexOf(u)})
      return
     }
     if(u.s!==s||rooms.get(r.code)!==r)return
@@ -189,10 +164,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
     u.last=performance.now()
     u.active=m.active===true
     if(m.ready&&r.stage!=='play')u.ready=true
-    if(r.stage==='play'&&m.round===r.round&&[m.dx,m.dz,m.yaw].every(Number.isFinite)){
-     const p=r.ps[r.users.indexOf(u)]
-     p.dx=Math.max(-1,Math.min(1,m.dx));p.dz=Math.max(-1,Math.min(1,m.dz));p.yaw=m.yaw%(2*Math.PI)
-    }
+    if(r.stage==='play'&&m.round===r.round)rules[r.game].input(r,r.ps[r.users.indexOf(u)],m,performance.now())
    }catch{s.close(1008)}
   })
   s.on('close',()=>{clearTimeout(deadline);settle();if(u?.s===s){u.active=u.ready=false;u.s=null}})
@@ -213,21 +185,22 @@ export function create(tls,bindIP,{localPlay=false}={}){
      const guest=r.users.pop()
      guest.s?.close(4000);guest.s=null
      r.users[0].ready=false
-     const {owner,code,fast,users,round}=r
+     const {owner,code,game,fast,users,round}=r
      for(const field of Object.keys(r))delete r[field]
-     Object.assign(r,{owner,code,fast,users,round,stage:'wait'})
+     Object.assign(r,{owner,code,game,fast,users,round,stage:'wait'})
     }
    }
+   const game=rules[r.game]
    const online=r.users.length===2&&r.users.every(u=>u.s?.readyState===1&&u.active&&now-u.last<1500)
    if(online&&r.stage!=='play'&&r.users.every(u=>u.ready)){
-    start(r);r.users.forEach(u=>u.ready=false)
+    game.start(r);r.users.forEach(u=>u.ready=false)
    }
-   tick(r,dt,online,now)
+   game.tick(r,dt,online,now)
    if(frame%2)continue
-   const {users,owner,area,since,events,...state}=r
+   const {users,owner,...state}=r
+   for(const field of game.secret)delete state[field]
    users.forEach((u,i)=>{
-    const view=r.stage==='play'&&r.ps?visible(r,u,i,now):{ps:r.ps,hidden:false,near:null}
-    send(u.s,{...state,ps:view.ps,near:view.near,events:view.ps?eventsFor(r,view.ps[i],view.hidden):[],online,ready:users.map(v=>v.ready),wait:r.pause==null?0:Math.ceil(60-(now-r.pause)/1000)})
+    send(u.s,{...state,...game.view(r,u,i,now),online,ready:users.map(v=>v.ready),wait:r.pause==null?0:Math.ceil(60-(now-r.pause)/1000)})
    })
   }
  },25)

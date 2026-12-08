@@ -31,7 +31,7 @@ async function fixture(t,localPlay=true){
 
 test('home locale in sola lettura, QR limitati alle interfacce abilitate',async t=>{
  const {origin}=await fixture(t,false)
- for(const path of ['/','/index.html','/inquilini.html']){
+ for(const path of ['/','/index.html','/inquilini.html','/entra.html']){
   const res=await fetch(origin+path)
   assert.equal(res.url,origin+'/pc')
   const html=await res.text()
@@ -56,7 +56,7 @@ test('il monitor espone solo il riepilogo della stanza',async t=>{
  const {origin,connect}=await fixture(t)
  const {code}=await connect({action:'create'})
  const {rooms}=await (await fetch(origin+'/pc/status')).json()
- assert.deepEqual(rooms,[{code,stage:'wait',fast:false,connected:1,seconds:null}])
+ assert.deepEqual(rooms,[{code,game:'inquilini',stage:'wait',fast:false,connected:1,seconds:null}])
 })
 
 test('limiti per IP e scadenza delle stanze abbandonate',async t=>{
@@ -211,4 +211,20 @@ test('texture e voci servite solo dalle cartelle previste',async t=>{
  assert.equal((await fetch(origin+'/voce/m-inizio.mp3')).headers.get('content-type'),'audio/mpeg')
  for(const bad of ['/altro/muro.jpg','/tex/../server.js','/tex/sub/muro.jpg','/voce/%2e%2e/rules.js'])
   assert.equal((await fetch(origin+bad)).status,404)
+})
+
+test('stanze per gioco: gioco ignoto rifiutato, chi entra riceve gioco e pagina',async t=>{
+ const {rooms,connect}=await fixture(t)
+ assert.match((await connect({action:'create',game:'tetris'})).error,/Gioco/)
+ assert.match((await connect({action:'create',game:'__proto__'})).error,/Gioco/)
+ const a=await connect({action:'create'})
+ assert.equal(a.game,'inquilini');assert.equal(a.page,'inquilini.html')
+ const b=await connect({code:a.code})
+ assert.equal(b.game,'inquilini');assert.equal(rooms.get(a.code).game,'inquilini')
+})
+
+test('kit, pagina di ingresso e catalogo serviti; percorsi estranei rifiutati',async t=>{
+ const {origin}=await fixture(t)
+ for(const path of ['/kit/giochi.js','/kit/stanza.js','/entra.html','/entra.js'])assert.equal((await fetch(origin+path)).status,200,path)
+ for(const bad of ['/kit/../rules.js','/kit/a/b.js','/voce/altro/x.mp3','/negativo/../server.js'])assert.equal((await fetch(origin+bad)).status,404,bad)
 })

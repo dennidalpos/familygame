@@ -1,3 +1,4 @@
+import {giochi} from './kit/giochi.js'
 const $=id=>document.getElementById(id)
 const select=$('network')
 const stages={wait:'In attesa',play:'In gioco',pause:'In pausa',end:'Conclusa'}
@@ -56,7 +57,7 @@ function render(data){
    row.append(cell)
   }
   const timer=r.seconds==null?'':' · '+Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0')
-  column(r.code,'Gli inquilini · '+(r.fast?'Collaudo':'Duello'))
+  column(r.code,(giochi[r.game]?.title??'')+' · '+(r.fast?'Collaudo':'Duello'))
   column(stages[r.stage]+timer,r.connected+'/2 collegati')
   return row
  }))

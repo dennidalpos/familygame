@@ -1,3 +1,4 @@
+import {giochi} from './kit/giochi.js'
 const games = [
   {id:'inquilini', title:'Gli inquilini', art:'palazzo', color:'#f2ce93', url:'inquilini.html',
    meta:'Duello · 2 giocatori · Fino a 11 min',
@@ -95,13 +96,17 @@ if($('join')){
   $('connect').onsubmit=e=>{
     e.preventDefault()
     $('roomCode').close()
-    location.href='inquilini.html#'+$('code').value
+    location.href='entra.html#'+$('code').value
   }
   function refresh(){
     let saved=null
     try{saved=JSON.parse(sessionStorage.room||localStorage.room||'null')}catch{}
-    $('resumeLink').hidden=!saved?.code
-    if(saved?.code)$('resumeLink').textContent='Rientra nella stanza '+saved.code+' · Gli inquilini →'
+    const game=giochi[saved?.game??'inquilini']
+    $('resumeLink').hidden=!saved?.code||!game
+    if(saved?.code&&game){
+     $('resumeLink').textContent='Rientra nella stanza '+saved.code+' · '+game.title+' →'
+     $('resumeLink').href=game.page+'#resume'
+    }
   }
   addEventListener('pageshow',refresh)
   addEventListener('storage',refresh)

@@ -3,32 +3,19 @@ import {world} from './world.js'
 import {sound} from './audio.js'
 import {routesTo} from './escape-route.js'
 import {copione} from './voce/copione.js'
-const $=id=>document.getElementById(id)
-const write=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
-const show=(id,on)=>$(id).hidden=!on
-const {play,setTheme,stopVoice,say,whisper,tick,onVoice}=sound($('sound')),land=()=>innerWidth>innerHeight
+import {$,write,show,land,time,fx,cue,banners,guide} from './kit/hud.js'
+import {comandi} from './kit/comandi.js'
+import {stanza} from './kit/stanza.js'
+const {play,setTheme,stopVoice,say,whisper,tick,onVoice}=sound($('sound'))
+const c=comandi()
 let render
 try{render=world($('scene'))}
 catch(e){write('status','Scena non disponibile. Verifica WebGL 2 e ricarica la pagina.');$('create').disabled=true;throw e}
-const cleartext=location.protocol==='http:'
-write('status',cleartext?'Connessione in chiaro · Usa solo un Wi-Fi fidato':'Due persone · Stesso Wi-Fi · Cuffie facoltative')
 // The other side of the same night, shown after the match.
 const views=['Lui non sa di essere il bambino. Crede di essere venuto a svuotare l’interno 7. Ogni domenica, al telefono, sua madre gli diceva di non tornare mai. Lui pensava che fosse il dolore a parlare.','Per l’assemblea non sei mai uscito dal palazzo. Il bambino del 1994 è ancora qui, e tu sei l’estraneo che ne porta la faccia. Chi ti insegue non ti odia: applica il regolamento. Articolo 7.']
-let ws,token,index,r,yaw=0,pitch=0,joy=[0,0],keys=new Set(),retry,lastNet=0,seen=0,caption='',until=0,ghost=0
+let r,index,seen=0,caption='',until=0,ghost=0
 let me,other,last=0
-// Banners: each new message stays in full for a few seconds, then folds away.
-// Digits are ignored so a countdown does not count as a new message.
-let folds={}
-function banner(id,text,now,ms){
- const key=text.replace(/\d+/g,'#'),b=folds[id]??={}
- if(b.key!==key){b.key=key;b.at=now;b.closed=false}
- return !!text&&!b.closed&&now-b.at<ms
-}
-$('fold').onclick=()=>{
- const b=folds.how??={},now=performance.now()
- if(b.closed||now-b.at>=6000){b.at=now;b.closed=false}else b.closed=true
-}
-$('noticeClose').onclick=()=>{(folds.notice??={}).closed=true}
+const folds=banners(),folded=guide(folds)
 let scareAt=-Infinity,shake=0,danger=0,said={},quietSince=0,ambient=15
 // Captions always match the clip that is playing.
 onVoice((id,seconds)=>{caption=id?'«'+copione[id]+'»':'';until=id?performance.now()+seconds*1000+400:0})
@@ -39,69 +26,20 @@ function line(id,priority,key=id,cooldown=Infinity){
  if(say(id,priority)){said[key]=r.t;quietSince=r.t;return true}
  return false
 }
-function fx(kind){
- const el=$('fx');el.classList.remove(kind);void el.offsetWidth;el.classList.add(kind)
-}
 // Warm the route graph before the doors open.
 ;(window.requestIdleCallback||setTimeout)(()=>routesTo(sites))
 function quiet(){
  setTheme(null);stopVoice();scareAt=-Infinity
 }
-function send(m){if(ws?.readyState===1)ws.send(JSON.stringify(m))}
-function reset(msg){
- quiet()
- clearTimeout(retry);const old=ws;ws=null;old?.close()
- if(token&&localStorage.room===JSON.stringify(token))localStorage.removeItem('room')
- show('resume',!!localStorage.room)
- token=r=me=other=null;sessionStorage.removeItem('room')
- show('home',true);show('room',false);show('hud',false);show('menu',true);write('status',msg);stop()
-}
-function connect(m){
- if(ws)return
- write('status','Collegamento al PC…')
- const s=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
- lastNet=performance.now()
- s.onopen=()=>s.send(JSON.stringify(m))
- s.onmessage=e=>{
-  if(ws!==s)return
-  lastNet=performance.now()
-  const data=JSON.parse(e.data)
-  if(data.error)return reset(data.error)
-  if(data.token){
-   token=data;index=data.index;localStorage.room=JSON.stringify(data);sessionStorage.setItem('room',JSON.stringify(data))
-   show('home',false);show('room',true);input();return
-  }
-  state(data)
- }
- s.onclose=e=>{
-  if(ws!==s)return
-  ws=null;stop();quiet()
-  if(!token||e.code===4000)return reset(e.code===4000?'Stanza chiusa o aperta in un’altra scheda.':'PC non raggiungibile. Riprova.')
-  write('status','Connessione persa. Riprovo…')
-  retry=setTimeout(()=>connect(token),750)
- }
-}
-$('create').onclick=()=>connect({action:'create',fast:$('mode').selectedIndex===1})
-document.querySelector('form').onsubmit=e=>{e.preventDefault();connect({code:document.querySelector('input').value})}
-$('ready').onclick=()=>input(true)
-$('more').onclick=()=>show('extra',$('extra').hidden)
-$('quit').onclick=$('leave').onclick=()=>{
- if(!confirm('Chiudere la stanza per entrambi?'))return
- send({action:'leave'});reset('Sei uscito dalla stanza.')
-}
-function state(next){
- const old=r;r=next
+const room=stanza('inquilini',{quiet,stop:()=>c.stop(),state,payload:()=>({yaw:c.yaw,...c.direction()}),idle:()=>({dx:0,dz:0,yaw:c.yaw}),reset:()=>{r=me=other=null}})
+function state(next,old,changed){
+ r=next;index=room.index
  const game=r.stage==='play',p=r.ps?.[index],runner=p?.runner
- const changed=old?.stage!==r.stage||r.round!==old?.round
  if(changed){
-  quiet()
-  stop();show('extra',false);show('menu',!game);show('hud',game)
-  write('roomType',(r.fast?'Collaudo · 45 + 45 s':'Duello · 8 + 3 min')+'   /   '+r.code+(cleartext?' · In chiaro':''))
+  write('roomType',(r.fast?'Collaudo · 45 + 45 s':'Duello · 8 + 3 min')+'   /   '+r.code+(room.cleartext?' · In chiaro':''))
   if(game){
-   document.querySelector('.quick-guide[open]')?.close()
-   folds={};me=other=null;yaw=p.yaw;pitch=0;until=0;seen=0;ghost=12;said={};quietSince=0;shake=0;ambient=15
+   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;ghost=12;said={};quietSince=0;shake=0;ambient=15
   }else if(r.stage==='wait'){
-   write('roomTitle','Stanza '+r.code)
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
    write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il fuggitivo resiste finché le porte si aprono, poi esce da una porta con l’insegna rossa USCITA seguendo le impronte rosse. Il vicino vince con tre colpi, cioè tre prese, o allo scadere del tempo. Contenuti horror per adulti.')
    write('more','Comandi')
@@ -117,15 +55,10 @@ function state(next){
    if(!cancel){if(out)play('cup');say(runner?(out?'m-salvo':'m-letto'):(out?'v-perso':'v-vinto'),5)}
   }
  }
- if(!game){
-  $('ready').disabled=!!r.ready[index]
-  write('ready',r.ready[index]?'Pronto ✓':r.stage==='end'?'Rivincita':'Sono pronto')
-  write('status',!land()?'Ruota il telefono per iniziare.':r.ready.length<2?'Aspetto il secondo giocatore…':!r.online?'L’altro giocatore deve rientrare o ruotare il telefono.':r.ready[1-index]?'L’altro giocatore è pronto.':r.stage==='end'?'Alla rivincita si scambiano i ruoli.':'Siete in due. I ruoli saranno sorteggiati.')
-  return
- }
+ if(!game)return
  if(r.wait||document.hidden||!land()){
   if(old&&!old.wait)quiet()
-  stop();return
+  c.stop();return
  }
  if(r.t<0)return
  setTheme(r.exits.length?'fuga':'carillon')
@@ -155,7 +88,7 @@ function state(next){
   if(!runner&&e.runner&&e.kind==='step'&&e.volume>=.55)line('v-passi',2,'passi',30)
   if(e.kind==='door')continue
   if(e.runner===runner)play(e.kind,0,.45)
-  else noise(e.kind,e.angle-yaw,e.volume)
+  else noise(e.kind,e.angle-c.yaw,e.volume)
  }
 }
 const OPEN=r=>r.fast?45:480,END=r=>r.fast?90:660
@@ -183,62 +116,15 @@ function director(old,p,runner){
   ambient=r.t+18+Math.random()*17
   const near=noises.filter(n=>n.f===p.f&&Math.hypot(n.x-p.x,n.z-p.z)<14)
   const n=near[Math.floor(Math.random()*near.length)]
-  if(n)play(n.kind,Math.atan2(n.x-p.x,n.z-p.z)-yaw,Math.max(.25,1-Math.hypot(n.x-p.x,n.z-p.z)/14))
+  if(n)play(n.kind,Math.atan2(n.x-p.x,n.z-p.z)-c.yaw,Math.max(.25,1-Math.hypot(n.x-p.x,n.z-p.z)/14))
  }
 }
-function noise(kind,a,v){
- play(kind,a,v)
- const el=document.createElement('i')
- el.style.cssText='left:'+(50+45*Math.sin(a))+'%;top:'+(50-35*Math.cos(a))+'%;transform:translate(-50%,-50%) rotate('+a+'rad)'
- $('cue').append(el);setTimeout(()=>el.remove(),900)
-}
-const pad=$('pad'),look=$('look')
-let finger,eye,X,Y
-function center(){joy=[0,0];finger=null;$('knob').style.transform=''}
-function stop(){center();eye=null;keys.clear()}
-pad.onpointerdown=e=>{finger=e.pointerId;pad.setPointerCapture(finger);pad.onpointermove(e)}
-pad.onpointermove=e=>{
- if(e.pointerId!==finger)return
- const b=pad.getBoundingClientRect(),s=b.width/2,x=(e.clientX-b.left)/s-1,z=1-(e.clientY-b.top)/s
- const d=Math.max(1,Math.hypot(x,z));joy=[x/d,z/d]
- $('knob').style.transform='translate('+joy[0]*s+'px,'+-joy[1]*s+'px)'
-}
-pad.onlostpointercapture=center
-look.onpointerdown=e=>{eye=e.pointerId;look.setPointerCapture(eye);X=e.clientX;Y=e.clientY}
-look.onpointermove=e=>{
- if(e.pointerId!==eye)return
- yaw+=(e.clientX-X)*.007;pitch=Math.max(-1,Math.min(1,pitch+(e.clientY-Y)*.005))
- X=e.clientX;Y=e.clientY
-}
-look.onlostpointercapture=()=>eye=null
-addEventListener('keydown',e=>keys.add(e.code))
-addEventListener('keyup',e=>keys.delete(e.code))
-addEventListener('blur',stop)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)quiet();stop();input()})
-function direction(){
- let [x,z]=joy
- if(keys.size){
-  x=+keys.has('KeyD')-keys.has('KeyA');z=+keys.has('KeyW')-keys.has('KeyS')
-  const k=(keys.has('ShiftLeft')?1:.56)/Math.max(1,Math.hypot(x,z));x*=k;z*=k
- }
- return {dx:x*Math.cos(yaw)+z*Math.sin(yaw),dz:z*Math.cos(yaw)-x*Math.sin(yaw)}
-}
-function input(ready=false){
- if(!token||!ws)return
- const active=land()&&!document.hidden
- send({active,ready,round:r?.round,yaw,...(active&&r?.stage==='play'&&!r.wait?direction():{dx:0,dz:0})})
-}
-setInterval(()=>{
- if(ws&&performance.now()-lastNet>3500){
-  const s=ws;s.onclose({code:1006});s.close()
- }else input()
-},40)
-const time=t=>{const n=Math.ceil(t);return [Math.floor(n/60),n%60].map(i=>String(i).padStart(2,'0')).join(':')}
+function noise(kind,a,v){play(kind,a,v);cue(a)}
 function smooth(prev,p,dt,predict){
  if(!p)return null
  const target={...p}
  if(predict){
-  Object.assign(target,direction())
+  Object.assign(target,c.direction())
   move(target,.035);move(target,.035)
  }
  target.y=height(target)
@@ -261,7 +147,7 @@ function compass(p,safe){
  if(key!==routeKey){routeKey=key;route=routesTo(r.exits)}
  const g=route(me)
  if(!g){write('goal','USCITA');write('how','Torna nel corridoio');arrow.hidden=true;return null}
- const t=g.target,angle=Math.atan2(t.x-me.x,t.z-me.z)-yaw,a=Math.atan2(Math.sin(angle),Math.cos(angle))
+ const t=g.target,angle=Math.atan2(t.x-me.x,t.z-me.z)-c.yaw,a=Math.atan2(Math.sin(angle),Math.cos(angle))
  arrow.hidden=false;arrow.style.transform='rotate('+a+'rad)'
  const e=g.exit
  write('goal',(p.runner?'USCITA':'Uscita da sorvegliare')+' · '+g.meters+' m')
@@ -278,13 +164,13 @@ function frame(now){
  if(game){
   const p=r.ps[index],q=r.ps[1-index],open=!!r.exits.length
   const safe=r.safe>r.t&&r.t>=0
-  const lost=!ws||now-lastNet>1550
+  const lost=room.lost(now)
   const brief=p.runner?'Sei il fuggitivo\nResisti finché le porte si aprono ('+time(OPEN(r))+').\nPoi segui le impronte rosse fino all’insegna USCITA.':'Sei il vicino\nTre colpi, tre prese, prima che esca. Articolo 7.\nLampade rosse e voci ti dicono dove si nasconde.'
   const overlay=!land()?'Ruota il telefono in orizzontale':lost?'Connessione persa · Riconnessione…':r.wait?'Partita in pausa · '+r.wait+' s\nIn attesa dell’altro giocatore':r.t<0?brief+'\n'+Math.ceil(-r.t):''
   if(lost||!land())setTheme(null)
   if(!overlay&&r.t-scareAt<.64)scareAge=r.t-scareAt
   show('overlay',!!overlay);write('overlay',overlay)
-  if(overlay)stop()
+  if(overlay)c.stop()
   me=smooth(me,p,dt,!overlay);other=smooth(other,q,dt,false)
   write('place',zone(p)+' · '+floors[p.f]+(p.ramp?' ↔ '+floors[p.f+1]:''))
   write('clock',(r.fast?'Test · ':'')+(open?'Fuga ':'Porte tra ')+time((open?END(r):OPEN(r))-Math.max(0,r.t)))
@@ -292,44 +178,21 @@ function frame(now){
   const hint=r.events.find(e=>e.kind==='hint')
   $('notice').classList.toggle('hint',!safe&&!!hint)
   const notice=safe?(p.runner?'Invisibile':'Fuggitivo invisibile')+' · '+Math.ceil(r.safe-r.t)+' s':hint?(p.runner?'Le lampade ti hanno visto: muoviti':'Lampade rosse · '+hint.place+' · '+floors[hint.f]):''
-  write('noticeText',notice);show('notice',banner('notice',notice,now,7000))
+  write('noticeText',notice);show('notice',folds.open('notice',notice,now,7000))
   write('caption',now<until?caption:'')
-  const running=Math.hypot(...Object.values(direction()))>.59
+  const running=c.running()
   $('feet').style.visibility=running?'visible':'hidden'
   if(!overlay&&me)trail=compass(p,safe)
-  const full=!overlay&&banner('how',$('how').textContent,now,6000)
-  show('how',full);$('guide').classList.toggle('folded',!full)
-  const fold=$('fold');fold.textContent=full?'×':'i'
-  fold.setAttribute('aria-expanded',full);fold.setAttribute('aria-label',full?'Nascondi dettagli':'Mostra dettagli')
+  folded(now,overlay)
   // Danger rises as the two players close in: heartbeat, vignette, torch sputter.
   const d=me&&other?Math.hypot(other.x-me.x,other.z-me.z,(other.f-me.f)*6):r.near??99
   danger+=((overlay?0:Math.max(0,Math.min(1,(9-d)/7))*(p.runner?1:.55))-danger)*Math.min(1,dt*3)
   tick(danger,running&&p.runner)
  }else danger=0
  if(r?.stage==='end')r.compare=$('extra').hidden?null:r.ps[index].runner?'child':'adult'
- const out=render(now,me,other,yaw,pitch,r,game,scareAge,{trail,danger,shake})
+ const out=render(now,me,other,c.yaw,c.pitch,r,game,scareAge,{trail,danger,shake})
  if(out?.apparition){whisper(undefined,.55);fx('glitch')}
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-show('resume',!!localStorage.room)
-$('resume').onclick=()=>{
- if(ws||!localStorage.room)return
- try{token=JSON.parse(localStorage.room);connect(token)}
- catch{localStorage.removeItem('room');show('resume',false)}
-}
-const intent=location.hash.slice(1)
-if(intent)history.replaceState(null,'',location.pathname)
-// A damaged saved session must not leave the buttons disabled.
-let saved=null
-try{saved=JSON.parse(sessionStorage.room||localStorage.room||'null')}
-catch{sessionStorage.removeItem('room');localStorage.removeItem('room');show('resume',false)}
-if(saved?.token&&(intent==='resume'||intent===saved.code||(!intent&&sessionStorage.room))){
- token=saved;connect(token)
-}else if(/^\d{6}$/.test(intent)){
- document.querySelector('input').value=intent
- connect({code:intent})
-}
-addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-$('create').disabled=false
-document.querySelector('form button').disabled=false
+room.start()

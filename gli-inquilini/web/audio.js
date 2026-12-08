@@ -1,4 +1,6 @@
-export function sound(button){
+// Options for the other stories: dir of the voice clips, which voices drift around the head,
+// extra synthesized sounds, theme files (null = drone only) and the drone's pitches.
+export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes={},drone:pitches=[41.2,41.7,61.8]}={}){
  let ctx,bus,musicBus,voiceBus,reverb,music,muted=false,theme=null,musicRequest=0
  let voice=null,queue=[],onVoice=()=>{},drone=null,nextBeat=0,nextBreath=0,nextCreak=0
  const buffers=new Map()
@@ -34,7 +36,9 @@ export function sound(button){
   }
   setDrone(!!theme&&live())
   if(!ctx||!theme||muted||document.hidden)return
-  load(theme+'.mp3').then(buffer=>{
+  const file=Object.hasOwn(themes,theme)?themes[theme]:theme+'.mp3'
+  if(!file)return
+  load(file).then(buffer=>{
    if(!buffer||request!==musicRequest)return
    const source=ctx.createBufferSource(),gain=ctx.createGain(),now=ctx.currentTime
    source.buffer=buffer;source.loop=true;source.playbackRate.value=.94
@@ -51,7 +55,7 @@ export function sound(button){
   const gain=ctx.createGain(),filter=ctx.createBiquadFilter(),nodes=[]
   gain.gain.value=0;gain.gain.setTargetAtTime(1,ctx.currentTime,1.5)
   filter.type='lowpass';filter.frequency.value=180;filter.connect(gain).connect(musicBus)
-  for(const hz of [41.2,41.7,61.8]){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=hz;g.gain.value=.035;o.connect(g).connect(filter);o.start();nodes.push(o)}
+  for(const hz of pitches){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=hz;g.gain.value=.035;o.connect(g).connect(filter);o.start();nodes.push(o)}
   const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=.07;depth.gain.value=90;lfo.connect(depth).connect(filter.frequency);lfo.start();nodes.push(lfo)
   const noise=ctx.createBufferSource(),nb=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),d=nb.getChannelData(0)
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
@@ -117,13 +121,13 @@ export function sound(button){
  }
  function start(item){
   const entry={...item,source:null};voice=entry
-  load('voce/'+item.id+'.mp3').then(buffer=>{
+  load(dir+item.id+'.mp3').then(buffer=>{
    if(voice!==entry)return
    if(!buffer||!live()){voice=null;return next()}
    const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
    source.buffer=buffer;entry.source=source;gain.gain.value=1.15
    // The mother drifts around the listener's head; the dead stay close and centred.
-   if(item.id[0]==='m'){
+   if(drift(item.id)){
     const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=.13;depth.gain.value=.55
     lfo.connect(depth).connect(pan.pan);lfo.start();lfo.stop(ctx.currentTime+buffer.duration+.1)
    }
@@ -182,6 +186,7 @@ export function sound(button){
    f.type='bandpass';f.frequency.value=2600;f.Q.value=.6;g.gain.value=.12*volume
    src.buffer=b;src.connect(f).connect(g).connect(pan);src.start()
   }
+  sounds[kind]?.({ctx,tone,pan,volume,bus})
   setTimeout(()=>pan.disconnect(),8000)
  }
  // A few seconds of reversed whispers from a random direction.

@@ -1,0 +1,18 @@
+import {giochi} from './kit/giochi.js'
+// Joins a room by its code, then opens the page of the story the room is playing.
+const code=location.hash.slice(1),status=document.getElementById('status')
+function fail(msg){status.textContent=msg;document.getElementById('back').hidden=false}
+if(!/^\d{6}$/.test(code))fail('Codice non valido: servono 6 cifre.')
+else{
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
+ ws.onopen=()=>ws.send(JSON.stringify({code}))
+ ws.onmessage=e=>{
+  const data=JSON.parse(e.data)
+  if(data.error)return fail(data.error)
+  if(!data.token||!giochi[data.game])return
+  localStorage.room=JSON.stringify(data);sessionStorage.setItem('room',JSON.stringify(data))
+  ws.onclose=null;ws.close()
+  location.replace(giochi[data.game].page+'#'+data.code)
+ }
+ ws.onclose=()=>fail('PC non raggiungibile. Riprova.')
+}
