@@ -276,6 +276,9 @@ if(main){
  console.log('QR sul PC:',url)
  // Ctrl+C is the normal way to close: exit cleanly so the launcher does not report an error.
  process.once('SIGINT',()=>{console.log('Server chiuso.');app.server.close();process.exit(0)})
- if(process.argv.includes('--open')&&process.env.INQUILINI_NO_OPEN!=='1')
-  spawn('explorer.exe',[url],{stdio:'ignore'}).on('error',()=>console.error('Apri '+url)).unref()
+ if(process.argv.includes('--open')&&process.env.INQUILINI_NO_OPEN!=='1'){
+  // Default browser of each desktop: Windows, macOS, then Linux and other Unix systems.
+  const opener={win32:'explorer.exe',darwin:'open'}[process.platform]??'xdg-open'
+  spawn(opener,[url],{stdio:'ignore'}).on('error',()=>console.error('Apri '+url)).unref()
+ }
 }

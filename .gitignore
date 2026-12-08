@@ -3,3 +3,4 @@ node_modules/
 tools/voci/models/
 tools/voci/genera.log
 gli-inquilini/anteprime/
+/dist/
