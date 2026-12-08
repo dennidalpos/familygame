@@ -1,0 +1,41 @@
+/* «Fuori onda»: on-air red, valve amber, the studio console and the presence's little meters. */
+.onda{--blood:#c23a2a;--ember:#ffae94;--gold:#ffd8c8}
+.onda h1 em{color:#ffae94;text-shadow:0 0 18px #ff5a3a66}
+.onda button:not(.line):not(.fold):not(.guide-link):not(.linea):not(.stanza){background:linear-gradient(#a8382a,#5e1a12);border-color:#ffae9455;box-shadow:0 0 18px #c23a2a33}
+/* The host plays from the console: no 3D, no stick. */
+body.regia #scene,body.regia #shade,body.regia #pad,body.regia #look,body.regia #guide,body.regia #fatti,body.regia #ascolto{display:none}
+body.regia #notice{display:none}
+body.regia #caption{left:var(--left);transform:none;bottom:max(10px,env(safe-area-inset-bottom));max-width:min(58%,560px);font-size:14px;text-align:left;padding:4px 10px}
+body.regia #hud{background:radial-gradient(ellipse at 30% 40%,#2a1a16,#0c0808 70%)}
+#regia{position:absolute;width:auto;margin:0;inset:58px var(--right) max(70px,calc(env(safe-area-inset-bottom) + 64px)) var(--left);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;z-index:1}
+#pianta{position:relative;align-self:center;justify-self:start;aspect-ratio:14/10;height:100%;max-width:100%;border:2px solid #ffd8c866;background:#120c0a;border-radius:4px}
+#pianta .stanza{position:absolute;border:1px solid #ffd8c833;background:#ffffff08;color:#ffd8c8cc;font:600 clamp(10px,1.7vw,14px) DM,sans-serif;padding:2px;border-radius:0;display:grid;place-items:center;text-align:center;box-shadow:none;min-height:0}
+#pianta .stanza.scelta{outline:2px solid #ff5a3a;outline-offset:-3px;background:#ff5a3a22;color:#fff}
+#pianta .stanza.sintonia{background:#ffae9422}
+#pianta .stanza.fatto:after{content:'✕';position:absolute;right:5px;top:2px;color:#ff5a3a;font-size:16px}
+#pianta .stanza.zitta{animation:zitta .4s steps(2) infinite}
+@keyframes zitta{50%{background:#000}}
+#banco{display:flex;flex-direction:column;gap:8px;min-height:0;justify-content:center}
+#ago{position:relative;height:clamp(44px,17vh,76px);border:1px solid #ffd8c844;border-radius:4px;background:#1a0e08;overflow:hidden}
+#traccia{width:100%;height:100%;display:block}
+#lancetta{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(90deg,#ffd8a0,#ff5a3a);width:0;transition:width .15s;box-shadow:0 0 10px #ff5a3a}
+#manopola{display:flex;align-items:center;gap:8px;font:700 13px DM,sans-serif;color:#ffd8c8}
+#frequenza{min-width:7.5em;font-variant-numeric:tabular-nums}
+#tune{flex:1;accent-color:#ff5a3a;height:34px}
+#bande{display:grid;grid-template-columns:repeat(7,1fr);font:600 9px DM,sans-serif;color:#ffd8c888;text-align:center;margin-top:-6px}
+#linee{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.linea{padding:8px 2px;font-size:13px;background:#241612;border:1px solid #ffd8c844;color:#ffd8c8aa;box-shadow:none}
+.linea.squilla{background:#ff5a3a;color:#1a0806;animation:squilla .5s infinite alternate}
+@keyframes squilla{to{background:#ffd8a0}}
+#silenzio{padding:10px 6px;font-size:15px}
+#silenzio:disabled{opacity:.45}
+/* The presence: gestures done, the hold bar, how hard the radio is listening. */
+#fatti{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:none}
+#fatti span{font:italic 13px Georgia,serif;background:#100a0899;border:1px solid #ffae9455;border-radius:3px;padding:3px 8px;color:#ffe8e0}
+#tieni{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:min(240px,40vw);height:8px;border:1px solid #fff8;border-radius:4px;overflow:hidden;pointer-events:none}
+#tieniBar{display:block;height:100%;background:#cfe0ff;width:0}
+#ascolto{position:absolute;right:calc(var(--right) + 6px);top:62px;display:flex;align-items:flex-end;gap:3px;height:26px;pointer-events:none}
+#ascolto b{width:6px;background:#ffffff22;border-radius:1px}
+#ascolto b:nth-child(1){height:20%}#ascolto b:nth-child(2){height:40%}#ascolto b:nth-child(3){height:60%}#ascolto b:nth-child(4){height:80%}#ascolto b:nth-child(5){height:100%}
+#ascolto b.on{background:#ff5a3a;box-shadow:0 0 6px #ff5a3a}
+body.zitto #hud{box-shadow:inset 0 0 120px 40px #000}
