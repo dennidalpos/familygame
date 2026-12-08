@@ -50,6 +50,8 @@ test('home locale in sola lettura, QR limitati alle interfacce abilitate',async 
  }
  assert.equal((await fetch(origin+'/pc/qr?ip=8.8.8.8')).status,404)
  assert.equal((await fetch(origin+'/pc/status',{method:'POST'})).status,404)
+ assert.equal((await fetch(origin+'/style.css')).status,200)
+ for(const method of ['POST','PUT','DELETE'])assert.equal((await fetch(origin+'/style.css',{method})).status,404)
 })
 
 test('il monitor espone solo il riepilogo della stanza',async t=>{

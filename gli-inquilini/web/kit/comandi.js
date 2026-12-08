@@ -26,9 +26,10 @@ export function comandi({pad=document.getElementById('pad'),knob=document.getEle
  c.direction=()=>{
   let [x,z]=c.joy
   const k=c.keys
-  if(k.has('KeyW')||k.has('KeyA')||k.has('KeyS')||k.has('KeyD')||k.has('ShiftLeft')){
+  const shift=k.has('ShiftLeft')||k.has('ShiftRight')
+  if(k.has('KeyW')||k.has('KeyA')||k.has('KeyS')||k.has('KeyD')||shift){
    x=+k.has('KeyD')-k.has('KeyA');z=+k.has('KeyW')-k.has('KeyS')
-   const s=(k.has('ShiftLeft')?1:.56)/Math.max(1,Math.hypot(x,z));x*=s;z*=s
+   const s=(shift?1:.56)/Math.max(1,Math.hypot(x,z));x*=s;z*=s
   }
   return {dx:x*Math.cos(c.yaw)+z*Math.sin(c.yaw),dz:z*Math.cos(c.yaw)-x*Math.sin(c.yaw)}
  }

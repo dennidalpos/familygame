@@ -87,6 +87,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
     res.setHeader('Content-Type','application/json')
     return res.end(JSON.stringify({networks,rooms:summary}))
    }
+   if(!['GET','HEAD'].includes(req.method))throw Error()
    const file=path==='/'?'index.html':path.slice(1)
    if(!/^(?:(?:tex|kit|negativo|marea|onda|voce(?:\/(?:negativo|marea|onda))?)\/)?[\w-]+\.(js|html|css|wav|mp3|woff2|svg|jpg|png)$/.test(file))throw Error()
    res.setHeader('Cache-Control','no-cache')
@@ -244,8 +245,16 @@ if(main){
   console.log('Rete privata:',app.ips.join(', '),'· Ctrl+C per chiudere')
  }catch(err){
   if(err.code!=='EADDRINUSE'||err.address!==loop)throw err
-  const page=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(2500)})
-  if(!page.ok||!(await page.text()).includes('<title>Gli inquilini · PC</title>'))throw err
+  // Is the busy port our own server? Over HTTPS its certificate is for the LAN address, not for
+  // 127.0.0.1, so the probe skips the check: it only reads the page title, on loopback.
+  const ours=await new Promise(resolve=>{
+   const req=(tls?https:http).get(url,{rejectUnauthorized:false,timeout:2500},res=>{
+    let body='';res.setEncoding('utf8')
+    res.on('data',c=>{body+=c}).on('end',()=>resolve(res.statusCode===200&&body.includes('<title>Gli inquilini · PC</title>')))
+   })
+   req.on('timeout',()=>req.destroy()).on('error',()=>resolve(false))
+  })
+  if(!ours)throw err
   console.log('Server già attivo. Per applicare nuove impostazioni, chiudilo e riavvialo.')
  }
  if(!tls)console.warn('Connessione in chiaro. Usa solo reti fidate. Per HTTPS imposta INQUILINI_CERT e INQUILINI_KEY.')

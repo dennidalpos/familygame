@@ -23,6 +23,9 @@ function dosTime(date){
 }
 
 export function zip(entries,mtime){
+ // Checked up front: past these limits the 16/32-bit header fields would throw a bare RangeError.
+ if(entries.length>0xffff||entries.reduce((n,e)=>n+30+Buffer.byteLength(e.name)+(e.data?.length??0),0)>0xffffffff)
+  throw Error('Archivio zip troppo grande (serve Zip64).')
  const [time,day]=dosTime(mtime)
  const locals=[],centrals=[]
  let offset=0
@@ -69,7 +72,6 @@ export function zip(entries,mtime){
  end.writeUInt16LE(entries.length,10)
  end.writeUInt32LE(dir.length,12)
  end.writeUInt32LE(offset,16)
- if(offset>0xffffffff||entries.length>0xffff)throw Error('Archivio zip troppo grande (serve Zip64).')
  return Buffer.concat([...locals,dir,end])
 }
 
