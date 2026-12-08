@@ -1,0 +1,143 @@
+import {chromium} from 'playwright-core'
+import {create} from './server.js'
+import assert from 'node:assert/strict'
+const {server,rooms,ips}=create(undefined,undefined,{localPlay:true})
+await new Promise(done=>server.listen(0,'127.0.0.1',done))
+const base='http://'+'127.0.0.1'+':'+server.address().port
+const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--no-proxy-server']})
+try{
+ const host=await fetch('http://127.0.0.1:'+server.address().port+'/pc')
+ assert.ok((await host.text()).includes('id="network"'))
+ const errors=[]
+ const pages=[]
+ for(let i=0;i<2;i++){
+  const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:844,height:390}})
+  pages.push(p)
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,200))}})
+  await p.route('**/*',route=>{
+   if(!route.request().url().startsWith(base+'/')){errors.push(route.request().url());return route.abort()}
+   return route.continue()
+  })
+  await p.goto(base)
+ }
+ const [a,b]=pages
+ const shot=async(p,name)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+'.png'})}
+ await b.goto(base+'/pc')
+ await b.getByRole('button',{name:'Guida',exact:true}).tap()
+ await b.getByRole('dialog',{name:'Come iniziare'}).waitFor()
+ await b.getByRole('button',{name:'Chiudi guida'}).tap()
+ await b.goto(base)
+ await a.setViewportSize({width:390,height:844})
+ await a.getByRole('button',{name:'Guida',exact:true}).tap()
+ await a.getByRole('dialog',{name:'Come iniziare'}).waitFor()
+ await shot(a,'guida')
+ await a.keyboard.press('End')
+ assert.equal(await a.locator('#title').textContent(),'Gli inquilini')
+ await a.keyboard.press('Escape')
+ assert.equal(await a.locator('[data-guide]').evaluate(el=>el===document.activeElement),true)
+ await shot(a,'catalogo')
+ assert.equal(await a.evaluate(()=>typeof BABYLON),'undefined')
+ const swipe=await a.context().newCDPSession(a)
+ const rail=await a.locator('#rail').boundingBox()
+ for(let i=0;i<=10;i++){
+  await swipe.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x:290-i*22,y:rail.y+50}]})
+  await a.waitForTimeout(25)
+ }
+ await swipe.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ await a.waitForFunction(()=>location.hash==='#marea',null,{timeout:3000})
+ await a.tap('#next')
+ assert.equal(await a.locator('#title').textContent(),'Fuori onda')
+ await a.keyboard.press('End')
+ await a.reload()
+ await a.setViewportSize({width:844,height:390})
+ assert.equal(await a.locator('#title').textContent(),'Il negativo')
+ assert.equal(await a.locator('#play').isVisible(),false)
+ await a.emulateMedia({reducedMotion:'reduce'})
+ await a.locator('#dots button').first().tap()
+ await a.tap('#play')
+ await a.setViewportSize({width:844,height:390})
+ await a.waitForLoadState('load')
+ await a.waitForFunction(()=>!document.querySelector('#create').disabled)
+ await shot(a,'menu')
+ await a.selectOption('#mode',{index:1});await a.tap('#create')
+ await a.waitForSelector('#roomTitle')
+ const r=[...rooms.values()][0]
+ await a.getByRole('button',{name:'Guida',exact:true}).tap()
+ await a.getByRole('button',{name:'Chiudi guida'}).tap()
+ assert.equal(await a.getByRole('link',{name:'Torna alla home'}).isVisible(),true)
+ await b.tap('#join');await b.fill('#code',r.code);await b.tap('#connect .primary')
+ for(const p of pages)await p.tap('#ready')
+ await a.waitForSelector('#hud');await a.waitForSelector('#overlay',{state:'hidden'})
+ const f=r.first?0:1,runner=pages[f],hunter=pages[1-f],P=r.ps[f],Q=r.ps[1-f]
+ await shot(runner,'play')
+ const box=await runner.locator('#pad').boundingBox()
+ const cdp=await runner.context().newCDPSession(runner)
+ const touch=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{id:1,x:box.x+box.width/2,y:box.y+10},{id:2,x,y:180}]:[]})
+ await touch('touchStart',600);await touch('touchMove',630)
+ await runner.waitForTimeout(650);await touch('touchEnd')
+ assert.ok(P.yaw>1.65,'two fingers')
+ assert.ok(P.x>-7.6,'movement')
+ await hunter.setViewportSize({width:390,height:844})
+ await runner.waitForSelector('#overlay')
+ const t=r.t;await runner.waitForTimeout(300);assert.equal(t,r.t)
+ await hunter.setViewportSize({width:844,height:390})
+ await runner.waitForSelector('#overlay',{state:'hidden'})
+ await hunter.reload();await hunter.waitForSelector('#hud')
+ await runner.waitForSelector('#overlay',{state:'hidden'})
+ const updates=[]
+ hunter.on('websocket',socket=>socket.on('framereceived',frame=>updates.push(JSON.parse(frame.payload))))
+ await hunter.reload();await hunter.waitForSelector('#hud')
+ await runner.waitForSelector('#overlay',{state:'hidden'})
+ Object.assign(P,{x:0,z:-.6,f:1})
+ Object.assign(Q,{x:3,z:-2,f:1})
+ await runner.keyboard.down('Shift');await runner.keyboard.down('KeyA')
+ await runner.waitForTimeout(360)
+ await runner.keyboard.up('KeyA');await runner.keyboard.up('Shift')
+ await runner.waitForTimeout(160)
+ assert.ok(updates.some(u=>u.events?.some(e=>e.kind==='slam')),'shared door')
+ // Move server actors for deterministic contact and escape.
+ Object.assign(Q,{f:P.f,x:P.x,z:P.z})
+ for(const p of pages)await p.waitForFunction(()=>document.querySelector('#hits').textContent.includes('●○○'))
+ assert.ok(updates.some(u=>u.hits===1&&u.ps[f]===null),'hidden runner')
+ Q.x=11;r.t=45
+ await runner.waitForSelector('#guide.open')
+ const e=r.exits[0]
+ await runner.getByRole('link',{name:'Torna alla home'}).tap()
+ await runner.waitForSelector('#resumeLink')
+ assert.equal(new URL(runner.url()).pathname,'/')
+ await runner.waitForTimeout(150)
+ Object.assign(P,{x:e.x,f:e.f,z:e.z<0?-2:10,yaw:e.z<0?Math.PI:0})
+ await runner.tap('#resumeLink');await runner.waitForSelector('#guide.open')
+ await runner.waitForTimeout(400);await shot(runner,'exit')
+ await runner.keyboard.down('KeyW')
+ await runner.waitForSelector('#roomTitle',{timeout:7000})
+ assert.equal(r.result,'out');await shot(runner,'out')
+ await runner.keyboard.up('KeyW')
+ for(const p of pages)await p.tap('#ready')
+ await a.waitForSelector('#hud')
+ assert.equal(r.ps[f].runner,false)
+ if(process.env.FULL){
+  const started=performance.now()
+  await a.waitForSelector('#guide.open',{timeout:55000})
+  assert.ok(r.t>=45&&r.t<46)
+  await a.waitForSelector('#roomTitle',{timeout:50000})
+  console.log('Collaudo completo, incluso conto alla rovescia:',(performance.now()-started)/1000,'s')
+ }else r.t=90
+ await a.waitForSelector('#roomTitle')
+ assert.equal(r.result,'time');await shot(a,'time')
+ for(const p of pages)await p.tap('#ready')
+ await a.waitForSelector('#hud')
+ Object.assign(r.ps[0],{x:r.ps[1].x,f:r.ps[1].f})
+ for(let i=1;i<=3;i++){
+  r.t=r.safe
+  await a.waitForTimeout(240)
+  assert.equal(r.hits,i)
+ }
+ assert.equal(r.result,'caught')
+ await hunter.waitForSelector('#roomTitle')
+ assert.equal(await hunter.locator('#roomTitle').textContent(),'Hai vinto')
+ await runner.tap('#more');await runner.waitForSelector('#extra')
+ assert.deepEqual(errors,[])
+ console.log('OK: localhost '+base+', movimento, pausa, rientro, presa, uscita, rivincita, timeout. Nessuna richiesta HTTP esterna.')
+}finally{await browser.close();server.close()}

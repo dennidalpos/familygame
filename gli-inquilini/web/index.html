@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FamilyGame · Scegli il gioco</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="catalog.css?v=2">
+<link rel="stylesheet" href="/guide.css">
+<header><strong>Family<span>Game</span></strong><div class="page-actions"><button type="button" class="guide-link" data-guide>Guida</button><button class="btn" id="join">Entra con codice</button></div></header>
+<main>
+<a id="resumeLink" href="inquilini.html#resume" hidden>Rientra nella stanza</a>
+<div class="selector">
+<section aria-labelledby="choose">
+<div class="heading"><h1 id="choose">Scegli il gioco</h1><span id="count"></span></div>
+<div id="rail"></div>
+<nav aria-label="Seleziona un gioco">
+<button id="prev" aria-label="Gioco precedente">←</button>
+<div id="dots"></div>
+<button id="next" aria-label="Gioco successivo">→</button>
+</nav>
+</section>
+<article id="detail">
+<div aria-live="polite" aria-atomic="true"><h2 id="title"></h2><span id="meta"></span></div>
+<p id="plot"></p>
+<a id="play" hidden class="btn primary">Gioca <span aria-hidden="true">→</span></a>
+</article>
+</div>
+<noscript>Attiva JavaScript per scegliere un gioco.</noscript>
+</main><dialog id="roomCode" aria-labelledby="joinTitle"><h2 id="joinTitle">Entra nella stanza</h2>
+<form id="connect"><label for="code">Codice di 6 cifre · Gli inquilini</label>
+<input id="code" name="code" autocomplete="off" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autofocus>
+<div class="actions"><button class="btn primary">Entra</button><button type="button" class="btn" id="cancel">Annulla</button></div></form></dialog>
+<script type="module" src="catalog.js?v=2"></script>
+<script type="module" src="/guide.js"></script>
+</html>
+

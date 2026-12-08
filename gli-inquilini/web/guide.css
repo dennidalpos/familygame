@@ -1,0 +1,12 @@
+.page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.guide-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px;font:600 15px DM,sans-serif;color:var(--gold);background:transparent;border:0;text-decoration:underline;text-underline-offset:.22em;cursor:pointer}
+.quick-guide{box-sizing:border-box;width:min(34rem,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(20px,4vw,32px);background:#211e23;color:#f6efe4;border:1px solid #655650;border-radius:10px}
+.quick-guide::backdrop{background:#09080bd9}
+.quick-guide h2{margin:0;font:normal clamp(30px,5vw,42px)/1.1 Georgia,serif}
+.guide-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.quick-guide ol{margin:18px 0 0;padding-left:1.55em}
+.quick-guide li{padding-left:.3em;line-height:1.5;margin-top:12px}
+.quick-guide li::marker{font-weight:650;color:var(--gold)}
+.quick-guide li strong{font:650 1em DM,sans-serif;letter-spacing:normal}
+.quick-guide .guide-close{min-height:44px;padding:0 18px;font:650 16px DM,sans-serif;color:#271c14;background:var(--gold);border:0;border-radius:5px}
+.guide-link:focus-visible,.guide-close:focus-visible,.home-link:focus-visible{outline:3px solid #ffe0a5;outline-offset:2px}

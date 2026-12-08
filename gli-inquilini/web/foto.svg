@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+<defs><radialGradient id="bg" cx="60%" cy="46%"><stop stop-color="#b29eb7"/><stop offset="1" stop-color="#282239"/></radialGradient>
+<filter id="grain"><feTurbulence baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#bg)" d="M0 0h480v300H0z"/><g transform="translate(253 151) rotate(9)">
+<ellipse rx="88" ry="120" fill="#231a26"/><ellipse rx="84" ry="116" fill="#b79378"/><ellipse rx="80" ry="112" fill="#624650"/><ellipse rx="76" ry="108" fill="#dabfa1"/><ellipse rx="72" ry="104" fill="url(#bg)"/>
+<g transform="translate(2 -27) scale(1.55)"><path fill="#17141a" d="M-6 4Q-10-12 0-14Q10-12 7 4L12 10 17 39 13 40 9 23 14 63 5 63 4 75 1 75 0 62-2 75-5 75-6 63-14 63-9 22-13 39-17 38-12 10Z"/></g>
+<path stroke="#fff0da" stroke-width="2" fill="none" d="M-54-68L8-8-9 12 26 37 42 80M8-8L24-34 67-26M-9 12L-55 62"/>
+<path fill="#e3c8cb44" d="M-54-68L8-8 24-34 14-100Q-31-105-54-68"/></g><path filter="url(#grain)" opacity=".18" d="M0 0h480v300H0z"/></svg>

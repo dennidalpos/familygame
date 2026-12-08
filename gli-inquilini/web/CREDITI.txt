@@ -1,0 +1,14 @@
+Crediti di «Gli inquilini»
+
+Musica ed effetti sonori
+carillon.mp3, fuga.mp3, apparizione.wav: opere originali dell'autore del gioco.
+
+Voci (voce/*.mp3)
+Generate offline con Piper (tools/voci/genera.py), modelli it_IT-paola-medium e
+it_IT-riccardo-x_low, poi elaborate con ffmpeg. Testi originali (voce/copione.js).
+
+Texture (tex/*.jpg)
+Poly Haven, licenza CC0 1.0. Dettaglio in tex/CREDITI.txt.
+
+Carattere (dm-sans.woff2)
+DM Sans, SIL Open Font License 1.1. Testo della licenza in OFL-DM-Sans.txt.

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gli inquilini · PC</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/catalog.css">
+<link rel="stylesheet" href="/monitor.css">
+<link rel="stylesheet" href="/guide.css">
+<body class="monitor">
+<header><strong>Family<span>Game</span></strong><div class="page-actions"><button type="button" class="guide-link" data-guide>Guida</button><span id="health" role="status">Collegamento al server…</span></div></header>
+<main>
+ <section aria-labelledby="choose">
+  <div class="heading"><h1 id="choose">Esplora i giochi</h1><span id="count"></span></div>
+  <div id="rail"></div>
+  <nav aria-label="Sfoglia i giochi">
+   <button id="prev" aria-label="Gioco precedente">←</button>
+   <div id="dots"></div>
+   <button id="next" aria-label="Gioco successivo">→</button>
+  </nav>
+  <article id="detail">
+   <div aria-live="polite" aria-atomic="true"><h2 id="title"></h2><span id="meta"></span></div>
+   <p id="plot"></p>
+  </article>
+ </section>
+ <aside>
+  <section aria-labelledby="phones">
+   <h2 id="phones">Collega i telefoni</h2>
+   <label for="network">Interfaccia di rete per il QR</label>
+   <select id="network" disabled><option>Ricerca delle reti…</option></select>
+   <p id="networkError" role="status" hidden></p>
+   <figure id="access" hidden>
+    <div id="image"></div>
+    <figcaption>
+     <p>Collega entrambi i telefoni alla rete scelta e inquadra il QR per aprire il catalogo.</p>
+     <span id="address"></span>
+     <p id="security"></p>
+    </figcaption>
+   </figure>
+  </section>
+  <section aria-labelledby="live">
+   <h2 id="live">Stanze aperte <span id="total"></span></h2>
+   <p class="muted">Tutte le reti · Sola lettura</p>
+   <p id="empty" role="status">Lettura delle stanze…</p>
+   <ul id="rooms"></ul>
+  </section>
+ </aside>
+</main>
+<noscript>Attiva JavaScript per esplorare i giochi e monitorare le stanze.</noscript>
+<script type="module" src="/catalog.js"></script>
+<script type="module" src="/monitor.js"></script>
+<script type="module" src="/guide.js"></script>
+</body>
+</html>

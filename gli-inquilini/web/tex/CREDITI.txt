@@ -1,0 +1,9 @@
+Texture da Poly Haven (https://polyhaven.com), licenza CC0 1.0 (pubblico dominio).
+
+muro: plastered_wall_02 — https://polyhaven.com/a/plastered_wall_02
+muro-vecchio: blue_plaster_weathered — https://polyhaven.com/a/blue_plaster_weathered
+pavimento: dirty_tiles — https://polyhaven.com/a/dirty_tiles
+legno: brown_planks_04 — https://polyhaven.com/a/brown_planks_04
+pietra: concrete_floor_worn_001 — https://polyhaven.com/a/concrete_floor_worn_001
+metallo: rusty_metal_02 — https://polyhaven.com/a/rusty_metal_02
+soffitto: grey_plaster_03 — https://polyhaven.com/a/grey_plaster_03
