@@ -50,6 +50,6 @@ Gli installer non sono firmati.
 
 Da Windows, con Node v26.14.0:
 
-- Windows: Inno Setup compila il setup. Il launcher `Gli inquilini.cmd` della cartella preparata (`--keep-stage`) avvia il `node.exe` incluso e risponde su `/pc`. Il setup non è stato installato su questo PC.
-- Linux (in WSL Ubuntu 24.04): il tar.gz si estrae con i permessi giusti, il launcher risponde su `/pc` e `installa-collegamento.sh` crea il file `.desktop`. Il .deb passa `dpkg-deb --info` e il controllo md5, e dall'estrazione con `dpkg-deb -x` il server risponde su `/pc`. Non è stato installato con `dpkg -i`.
+- Windows: il setup si installa in silenzio per l'utente (`/VERYSILENT /CURRENTUSER`) e crea il collegamento nel menu Start. Il collegamento avvia il `node.exe` incluso e il server risponde su `/pc`. La disinstallazione rimuove cartella e collegamento. Non sono stati provati l'avviso di SmartScreen né la richiesta del Firewall.
+- Linux (in WSL Ubuntu 24.04): il tar.gz si estrae con i permessi giusti, il launcher risponde su `/pc` e `installa-collegamento.sh` crea il file `.desktop`. Il .deb si installa con `dpkg -i`, il comando `gli-inquilini` risponde su `/pc` e `dpkg --purge` lo rimuove del tutto. L'apertura del browser con `xdg-open` e la voce di menu in un desktop grafico non sono state provate.
 - macOS: gli zip sono integri, i permessi di esecuzione e l'`Info.plist` sono corretti, `node` è Mach-O arm64 / x86_64 e gli script hanno sintassi valida. L'app non è stata avviata su un Mac: l'apertura del Terminale e l'avviso di Gatekeeper vanno provati su un Mac vero.
