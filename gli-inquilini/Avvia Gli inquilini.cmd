@@ -1,4 +1,3 @@
 @echo off
-cd /d "%~dp0"
-node server.js --open
-pause
+rem Stessi controlli dell'avvio principale (Node, dipendenze, errori).
+call "%~dp0..\Avvia gioco.cmd"

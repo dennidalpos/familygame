@@ -77,13 +77,17 @@ export function create(tls,bindIP,{localPlay=false}={}){
   try{
    if(!valid(req))throw Error()
    const path=req.url.split('?')[0]
+   res.setHeader('X-Content-Type-Options','nosniff')
+   res.setHeader('Referrer-Policy','no-referrer')
+   // Pages load only their own files and talk only to this server.
+   const csp="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' "+(tls?'wss':'ws')+'://'+req.headers.host+"; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
    const local=req.socket.localAddress===loop&&req.socket.remoteAddress===loop
    if(!localPlay&&local&&['/','/index.html','/inquilini.html'].includes(path))
     return res.writeHead(302,{Location:'/pc'}).end()
    if(path==='/pc'||path.startsWith('/pc/')){
     if(!local||!['GET','HEAD'].includes(req.method))throw Error()
     res.setHeader('Cache-Control','no-store')
-    res.setHeader('Content-Security-Policy',"frame-ancestors 'none'")
+    res.setHeader('Content-Security-Policy',csp)
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     const url=ip=>protocol+'://'+ip+':'+server.address().port
     if(path==='/pc'){
@@ -124,6 +128,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
     return res.end(data)
    }
    let data=await readFile(new URL('./web/'+file,import.meta.url))
+   if(file.endsWith('.html'))res.setHeader('Content-Security-Policy',csp)
    if(file==='inquilini.html')data=data.toString().replace('src="engine.js"','src="engine.js?v='+version+'"')
    res.setHeader('Content-Type',({js:'text/javascript',html:'text/html',css:'text/css',wav:'audio/wav',mp3:'audio/mpeg',woff2:'font/woff2',svg:'image/svg+xml',jpg:'image/jpeg',png:'image/png'})[file.split('.').pop()])
    res.end(data)

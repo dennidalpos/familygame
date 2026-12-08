@@ -191,6 +191,19 @@ test('reti private, origine WebSocket e cache del motore',async t=>{
  t.diagnostic(plain.get('content-length')+' → '+zipped.get('content-length')+' byte')
 })
 
+test('header di sicurezza sulle pagine e sui file',async t=>{
+ const {origin}=await fixture(t)
+ for(const path of ['/','/inquilini.html']){
+  const res=await fetch(origin+path)
+  assert.equal(res.headers.get('x-content-type-options'),'nosniff')
+  const csp=res.headers.get('content-security-policy')
+  assert.match(csp,/script-src 'self';/)
+  assert.match(csp,new RegExp("connect-src 'self' ws://"+new URL(origin).host+';'))
+  assert.match(csp,/frame-ancestors 'none'/)
+ }
+ assert.equal((await fetch(origin+'/client.js')).headers.get('x-content-type-options'),'nosniff')
+})
+
 test('texture e voci servite solo dalle cartelle previste',async t=>{
  const {origin}=await fixture(t)
  const tex=await fetch(origin+'/tex/muro.jpg')

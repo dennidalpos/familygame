@@ -77,3 +77,4 @@ header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;backgr
 .hint{animation:signal 1s ease-in-out infinite alternate}
 @keyframes signal{to{box-shadow:0 0 15px #ff2a1a66;color:white}}
 @media(prefers-reduced-motion:reduce){.hint,h1,#grain{animation:none}#fx.glitch{animation:none}#arrow{transition:none}}
+#resume{margin-top:10px}
