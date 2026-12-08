@@ -1,0 +1,10 @@
+/* «La bassa marea»: sea-glass accents, the feast bell, the names gathered. */
+.marea{--blood:#2f8a8a;--ember:#a4dbdb;--gold:#d4ecec}
+.marea h1 em{color:#a4dbdb;text-shadow:0 0 18px #2f8a8a77}
+.marea button:not(.line):not(.fold):not(.guide-link){background:linear-gradient(#2a7a7a,#174a4c);border-color:#a4dbdb55;box-shadow:0 0 18px #2f8a8a33}
+#campana{position:absolute;right:calc(var(--right) + 8px);bottom:max(76px,calc(env(safe-area-inset-bottom) + 66px));width:84px;height:84px;border-radius:50%;padding:0;font:700 13px DM,sans-serif;z-index:2;background:radial-gradient(#e8d8a0 0 30%,#7a5a1a 33% 100%)!important;border:3px solid #e8d8a0aa;color:#2a1a04}
+#campana:disabled{opacity:.4}
+#nomi{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:none}
+#nomi span{font:italic 14px Georgia,serif;background:#06101299;border:1px solid #a4dbdb55;border-radius:3px;padding:3px 8px;color:#e6f4f4}
+body.bagnato #hud{box-shadow:inset 0 -60px 80px -30px #1a6a7a88}
+#campana{white-space:pre-line;line-height:1.15}

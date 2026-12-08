@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La bassa marea</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="marea/marea.css?v=1">
+<link rel="stylesheet" href="/guide.css">
+<body class="marea">
+<canvas id="scene"></canvas><div id="shade"></div>
+<main id="menu">
+<nav class="page-actions" aria-label="Navigazione"><a class="home-link" href="/">Torna alla home</a><button type="button" class="guide-link" data-guide>Guida</button></nav>
+<section id="home">
+<small>Festa del mare &nbsp; / &nbsp; Duello horror</small>
+<h1>La bassa <em>marea</em></h1>
+<p>Stanotte la marea si è ritirata di tre chilometri.<br>Alla lotteria della festa tua figlia ha pescato un numero. È il tuo.</p>
+<div class="row"><button id="create" disabled>Crea stanza</button><select aria-label="Durata" id="mode"><option>Marea · 10 min</option><option>Collaudo · 90 s</option></select></div>
+<form class="row"><input aria-label="Codice stanza" placeholder="Codice stanza" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6"><button disabled class="line">Entra</button></form>
+<button id="resume" class="line" hidden>Rientra nella stanza</button>
+</section>
+<section id="room" hidden>
+<small id="roomType"></small>
+<h2 id="roomTitle"></h2><p id="story"></p>
+<div class="row"><button id="ready"></button><button id="more" class="line"></button><button id="leave" class="line">Chiudi stanza</button></div>
+<p id="extra" hidden></p>
+</section>
+<div id="status" role="status">Preparo il fondale…</div>
+</main>
+<div id="hud" hidden>
+<header><span id="place"></span><span id="clock"></span><span id="hits"></span></header>
+<div id="notice"><span id="noticeText"></span><button type="button" class="fold" id="noticeClose" aria-label="Chiudi avviso">×</button></div><div id="caption"></div><div id="cue"></div>
+<div id="guide" role="status"><span id="arrow" hidden><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 1.5 21 21l-9-5-9 5z" fill="currentColor"/></svg></span><div><strong id="goal"></strong><span id="how"></span></div><button type="button" class="fold" id="fold" aria-controls="how" aria-expanded="true" aria-label="Nascondi dettagli">×</button></div>
+
+<div id="nomi" aria-label="Nomi raccolti"></div>
+<div id="pad"><div id="knob"></div><svg id="feet" viewBox="0 0 32 32" width="25" fill="currentColor"><ellipse cx="9" cy="15" rx="5" ry="8"/><circle cx="10" cy="27" r="3"/><ellipse cx="23" cy="8" rx="5" ry="8"/><circle cx="22" cy="20" r="3"/></svg></div>
+<div id="look"></div>
+<button id="campana" type="button" hidden aria-label="Suona la campana della festa"><span id="rintocchi"></span></button>
+<div class="hud-actions"><a class="home-link" href="/" aria-label="Torna alla home">Home</a><button id="quit" class="line" aria-label="Chiudi stanza">×</button></div>
+<div id="overlay"></div>
+</div>
+<div id="fx" aria-hidden="true"></div><div id="grain" aria-hidden="true"></div>
+<button id="sound" class="line" aria-label="Audio"></button>
+<script defer src="engine.js"></script><script type="module" src="marea/client.js?v=1"></script>
+<script type="module" src="/guide.js"></script>
+</body>
+</html>
