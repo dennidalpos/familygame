@@ -7,7 +7,8 @@ const games = [
    plot:'Ogni anno il paese restituisce un bambino al mare in cambio di una buona stagione. Stanotte la marea si è ritirata di tre chilometri. Sul fondale asciutto ci sono le case dei bambini sacrificati, con la tavola ancora apparecchiata. Alla lotteria della festa tua figlia ha pescato un numero. È il tuo.'},
   {id:'onda', title:'Fuori onda', art:'radio', color:'#ffae94',
    plot:'Conduci la notte di una radio di provincia. Alle 3:17 un’ascoltatrice chiama in diretta e descrive la tua cucina minuto per minuto, mentre qualcuno ci cammina dentro. La regia dice che quella linea è staccata da undici anni. La voce al telefono è la tua.'},
-  {id:'negativo', title:'Il negativo', art:'foto', color:'#ddbee5',
+  {id:'negativo', title:'Il negativo', art:'foto', color:'#ddbee5', url:'negativo.html',
+   meta:'Duello · 2 giocatori · Fino a 10 min',
    plot:'Al matrimonio di tua sorella, in ogni foto sviluppata c’è una persona in più, ogni volta più vicina a te. Nell’ultimo rullino ti tiene per mano. Nelle foto tu non ci sei più.'}
 ]
 const $ = id => document.getElementById(id)

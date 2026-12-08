@@ -1,16 +1,18 @@
-"""Genera le voci di «Gli inquilini» con Piper (offline) e ffmpeg.
+"""Genera le voci delle storie di FamilyGame con Piper (offline) e ffmpeg.
 
-Uso:  python tools/voci/genera.py [--solo ID ...]
+Uso:  python tools/voci/genera.py [--gioco inquilini|negativo|marea|onda] [--solo ID ...]
 Richiede: pip install piper-tts, ffmpeg nel PATH, modelli in tools/voci/models
 (python -m piper.download_voices it_IT-paola-medium it_IT-riccardo-x_low).
-Scrive web/voce/<id>.mp3 e web/voce/copione.js (sottotitoli identici all'audio).
+«Gli inquilini» scrive in web/voce/, le altre storie in web/voce/<gioco>/,
+ciascuna con il suo copione.js (sottotitoli identici all'audio).
 """
-import json, subprocess, sys, tempfile, wave
+import importlib, json, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GAME = ROOT.parent.parent / 'gli-inquilini' / 'web'
 OUT = GAME / 'voce'
+sys.path.insert(0, str(ROOT))
 MODELS = ROOT / 'models'
 
 # Madre: voce intima, lievemente più grave, in una stanza vuota.
@@ -71,7 +73,7 @@ def slug(s):
     return s.lower().replace(' ', '-')
 
 
-def script():
+def script_inquilini():
     lines = {
         # Fuggitivo: la voce di sua madre lo guida. Forse.
         'm-inizio': ('madre', "Sei venuto. Lo sapevo. Le porte del palazzo sono chiuse. Nasconditi, e non accendere le luci delle scale: loro contano chi passa."),
@@ -115,32 +117,40 @@ def duration(path):
     return float(out.stdout.strip())
 
 
-def render(key, voice, text, tmp):
+def render(key, voice, text, tmp, out=OUT):
     v = VOICES[voice]
     raw = Path(tmp) / f'{key}.wav'
     subprocess.run([sys.executable, '-m', 'piper', '-m', v['model'], '--data-dir', str(MODELS), '-f', str(raw), *v['piper']],
                    input=text.encode('utf-8'), check=True, capture_output=True)
-    target = OUT / f'{key}.mp3'
+    target = out / f'{key}.mp3'
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(raw), '-filter_complex', v['filter'].format(r=v['rate']),
                     '-map', '[out]', '-ac', '1', '-ar', '44100', '-c:a', 'libmp3lame', '-q:a', '4', str(target)], check=True)
     return target
 
 
 def main():
-    only = set(sys.argv[sys.argv.index('--solo') + 1:]) if '--solo' in sys.argv else None
-    OUT.mkdir(parents=True, exist_ok=True)
-    lines = script()
+    args = sys.argv[1:]
+    game = args[args.index('--gioco') + 1] if '--gioco' in args else 'inquilini'
+    only = set(args[args.index('--solo') + 1:]) if '--solo' in args else None
+    if game == 'inquilini':
+        out, lines = OUT, script_inquilini()
+    else:
+        # Each story keeps its lines and voices in tools/voci/<gioco>.py (script(), VOICES).
+        module = importlib.import_module(game)
+        VOICES.update(module.VOICES)
+        out, lines = OUT / game, module.script()
+    out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         for key, (voice, text) in lines.items():
             if only and key not in only:
                 continue
-            target = render(key, voice, text, tmp)
+            target = render(key, voice, text, tmp, out)
             print(f'{key:32} {duration(target):5.2f}s  {text}')
     captions = {k: t for k, (_, t) in lines.items()}
-    (OUT / 'copione.js').write_text(
+    (out / 'copione.js').write_text(
         '// Generato da tools/voci/genera.py: non modificare a mano.\nexport const copione=' +
         json.dumps(captions, ensure_ascii=False, indent=0) + '\n', encoding='utf-8')
-    print(f'{len(lines)} clip in {OUT}')
+    print(f'{len(lines)} clip in {out}')
 
 
 if __name__ == '__main__':

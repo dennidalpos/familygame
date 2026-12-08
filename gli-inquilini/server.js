@@ -12,9 +12,10 @@ import {pathToFileURL} from 'node:url'
 import {WebSocketServer} from 'ws'
 import QR from 'qrcode'
 import * as inquilini from './rules.js'
+import * as negativo from './web/negativo/regole.js'
 import {giochi,pages} from './web/kit/giochi.js'
 // Every story plays by the same contract: start, tick, input, view, seconds, secret.
-const rules={inquilini}
+const rules={inquilini,negativo}
 export const playable=Object.keys(rules)
 const engine=readFileSync(new URL('./node_modules/babylonjs/babylon.js',import.meta.url))
 const compressed=gzipSync(engine)

@@ -84,7 +84,7 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
   const t=texture(res,Math.round(res*h/w),draw,alpha)
   const m=new B.StandardMaterial('cartello',scene);m.diffuseTexture=t;m.emissiveColor=new C(glow,glow,glow);m.disableLighting=glow>=1
   if(alpha){m.useAlphaFromDiffuseTexture=true;t.hasAlpha=true}
-  m.backFaceCulling=false
+  m.backFaceCulling=true
   const p=B.MeshBuilder.CreatePlane('cartello',{width:w,height:h},scene)
   p.material=m;p.position.set(x,y,z);p.rotation.y=angle;p.isPickable=false
   return p

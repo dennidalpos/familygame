@@ -99,7 +99,8 @@ export function stanza(game,hooks){
  try{saved=JSON.parse(sessionStorage.room||localStorage.room||'null')}
  catch{sessionStorage.removeItem('room');localStorage.removeItem('room');show('resume',false)}
  s.start=()=>{
-  if(saved?.token&&(intent==='resume'||intent===saved.code||(!intent&&sessionStorage.room))){
+  // Without an explicit intent, only a session of this story resumes by itself.
+  if(saved?.token&&(intent==='resume'||intent===saved.code||(!intent&&sessionStorage.room&&(saved.game??'inquilini')===game))){
    s.token=saved;connect(s.token)
   }else if(/^\d{6}$/.test(intent)){
    document.querySelector('#home input').value=intent

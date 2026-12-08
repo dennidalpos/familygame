@@ -1,0 +1,19 @@
+/* «Il negativo»: lilac accents, a viewfinder, the shutter and the strip of prints. */
+.negativo{--blood:#9a4fb0;--ember:#ddbee5;--gold:#e9d6ef}
+.negativo h1 em{color:#ddbee5;text-shadow:0 0 18px #b06ad066}
+.negativo button:not(.line):not(.fold):not(.guide-link){background:linear-gradient(#7d3d92,#4f2160);border-color:#ddbee555;box-shadow:0 0 18px #9a4fb033}
+#mirino{position:absolute;left:50%;top:50%;width:min(34vw,300px);aspect-ratio:3/2;transform:translate(-50%,-50%);border:1px solid #ffffff66;pointer-events:none}
+#mirino:before,#mirino:after{content:'';position:absolute;left:50%;top:50%;background:#ffffff88}
+#mirino:before{width:18px;height:1px;transform:translate(-50%,-50%)}#mirino:after{width:1px;height:18px;transform:translate(-50%,-50%)}
+#mirino.lontano{border-color:#ffffff33}
+#scatta{position:absolute;right:calc(var(--right) + 8px);bottom:max(76px,calc(env(safe-area-inset-bottom) + 66px));width:84px;height:84px;border-radius:50%;padding:0;font:700 18px DM,sans-serif;background:radial-gradient(#f4eef8 0 38%,#5c2a6e 40% 100%)!important;border:3px solid #f4eef8aa;color:#2a1032;z-index:2}
+#scatta:disabled{opacity:.45}
+#rullino{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;max-width:44vw;overflow:hidden;pointer-events:none}
+#rullino figure{margin:0;position:relative;flex:none;width:72px;height:34px;border:2px solid #1a1214;background:#000;outline:1px solid #ddbee544}
+#rullino img{width:100%;height:100%;object-fit:cover;filter:sepia(.6) contrast(1.2)}
+#rullino figcaption{position:absolute;inset:auto 0 0;font-size:9px;line-height:1.2;background:#000a;color:#eee;text-align:center}
+#rullino .preso{outline:2px solid #ff5a40}#rullino .preso img{filter:invert(1) sepia(.3) contrast(1.4)}
+#rullino .lontano{outline:1px dashed #ff9a80}
+#fx.bianco{animation:bianco .5s ease-out}
+@keyframes bianco{0%{opacity:1;background:#fffdf5}100%{opacity:0;background:#fffdf5}}
+body.guardato #hud{box-shadow:inset 0 0 0 4px #ddbee5aa,inset 0 0 80px #9a4fb066}
