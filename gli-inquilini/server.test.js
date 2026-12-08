@@ -5,6 +5,7 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import WebSocket from 'ws'
 import {create,privateIP} from './server.js'
 import {start} from './rules.js'
+import {doors,sight} from './web/map.js'
 
 const next=async s=>JSON.parse((await once(s,'message',{signal:AbortSignal.timeout(2000)}))[0])
 // Skip a frame that may have left before the test changed the state.
@@ -136,6 +137,38 @@ test('posizione avversaria solo in linea di vista, altrimenti distanza approssim
  const far=await fresh(hunter.s)
  assert.equal(far.ps[runner.index],null)
  assert.equal(far.near,null)
+})
+
+test('porta sbattuta: indice solo se la porta è in vista',async t=>{
+ const {rooms,connect}=await fixture(t)
+ const a=await connect({action:'create'}),b=await connect({code:a.code})
+ const r=rooms.get(a.code)
+ start(r);r.t=10;r.safe=0
+ const hunter=r.first?b:a,H=r.ps[hunter.index]
+ Object.assign(H,{f:1,x:-6,z:-2,ramp:false})
+ const seen=doors.findIndex(d=>d.f===1&&sight(H,{...d,ramp:false}))
+ const blind=doors.findIndex(d=>d.f===1&&!sight(H,{...d,ramp:false})&&Math.hypot(d.x-H.x,d.z-H.z)<14)
+ assert.ok(seen>=0&&blind>=0)
+ const slam=(i,n)=>({kind:'slam',runner:true,t:10,f:1,x:doors[i].x,z:doors[i].z,concealed:false,i,n})
+ r.events=[slam(seen,1),slam(blind,2)]
+ const {events}=await fresh(hunter.s)
+ assert.equal(events.find(e=>e.n===1).i,seen)
+ assert.equal('i' in events.find(e=>e.n===2),false)
+})
+
+test('massimo 8 connessioni in attesa per dispositivo',async t=>{
+ const {origin}=await fixture(t)
+ const sockets=[]
+ t.after(()=>sockets.forEach(s=>s.terminate()))
+ for(let i=0;i<8;i++){const s=new WebSocket(origin,{origin});sockets.push(s);await once(s,'open')}
+ const extra=new WebSocket(origin,{origin});sockets.push(extra)
+ const [code]=await once(extra,'close')
+ assert.equal(code,1013)
+ sockets[0].close();await once(sockets[0],'close');await sleep(30)
+ const again=new WebSocket(origin,{origin});sockets.push(again)
+ await once(again,'open')
+ again.send(JSON.stringify({action:'create'}))
+ assert.ok((await next(again)).token)
 })
 
 test('reti private, origine WebSocket e cache del motore',async t=>{

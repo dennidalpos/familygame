@@ -1,6 +1,6 @@
 import http from 'node:http'
 import https from 'node:https'
-import {readFileSync} from 'node:fs'
+import {readFileSync,realpathSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {once} from 'node:events'
 import {isIPv4} from 'node:net'
@@ -12,7 +12,7 @@ import {pathToFileURL} from 'node:url'
 import {WebSocketServer} from 'ws'
 import QR from 'qrcode'
 import {start,tick} from './rules.js'
-import {sight} from './web/map.js'
+import {sight,doors} from './web/map.js'
 const engine=readFileSync(new URL('./node_modules/babylonjs/babylon.js',import.meta.url))
 const compressed=gzipSync(engine)
 const version=createHash('sha256').update(engine).digest('hex')
@@ -32,7 +32,9 @@ function eventsFor(r,p,hidden){
   }
   const cue=sounds.get(e)
   if(!cue)return []
-  return [e.kind==='slam'&&!hidden&&!e.concealed?{...cue,i:e.i}:cue]
+  // The door index pins the slam to a spot: only for a door the listener can see.
+  const door=doors[e.i]
+  return [e.kind==='slam'&&!hidden&&!e.concealed&&door&&sight(p,{...door,ramp:false})?{...cue,i:e.i}:cue]
  })
 }
 // The opponent's position leaves the server only while it could be on screen (plus a short grace
@@ -60,7 +62,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
    (req.headers.host===localAddress+suffix||(localAddress===loop&&req.headers.host==='localhost'+suffix))
  }
  const rooms=new Map()
- const limits=new Map()
+ const limits=new Map(),pending=new Map()
  function allow(ip,key,max){
   const now=performance.now()
   let bucket=limits.get(ip)
@@ -134,9 +136,15 @@ export function create(tls,bindIP,{localPlay=false}={}){
  const send=(s,m)=>{if(s?.readyState===1&&s.bufferedAmount<64000)s.send(JSON.stringify(m))}
  ws.on('connection',(s,req)=>{
   const ip=req.socket.remoteAddress
+  // A few sockets per device may wait to join; the rest are refused until one settles.
+  if((pending.get(ip)||0)>=8)return s.close(1013)
+  pending.set(ip,(pending.get(ip)||0)+1)
+  let waiting=true
+  const settle=()=>{if(!waiting)return;waiting=false;const n=pending.get(ip)-1;n?pending.set(ip,n):pending.delete(ip)}
   const deadline=setTimeout(()=>s.terminate(),10000)
   let r,u
-  const error=msg=>send(s,{error:msg})
+  // Before joining, an error ends the attempt and frees the device's waiting slot.
+  const error=msg=>{send(s,{error:msg});if(!u)s.close(4001)}
   s.on('error',()=>s.terminate())
   s.on('message',data=>{
    try{
@@ -163,7 +171,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
       if(r.stage!=='wait'||r.users.length>=2)return error('Stanza occupata. Create una nuova stanza.')
       r.users.push(u={token:randomBytes(24).toString('hex'),ready:false})
      }
-     clearTimeout(deadline)
+     clearTimeout(deadline);settle()
      Object.assign(u,{s,last:performance.now(),active:false})
      send(s,{token:u.token,code:r.code,index:r.users.indexOf(u)})
      return
@@ -182,7 +190,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
     }
    }catch{s.close(1008)}
   })
-  s.on('close',()=>{clearTimeout(deadline);if(u?.s===s){u.active=u.ready=false;u.s=null}})
+  s.on('close',()=>{clearTimeout(deadline);settle();if(u?.s===s){u.active=u.ready=false;u.s=null}})
  })
  let prev=performance.now(),frame=0
  const timer=setInterval(()=>{
@@ -237,8 +245,12 @@ export function create(tls,bindIP,{localPlay=false}={}){
  }
  return {server,rooms,ips,listen}
 }
-// Same as import.meta.main, which older Node releases lack (the server would then exit silently).
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+// import.meta.main, with a fallback for older Node releases (also for `node server` without .js).
+const entry=process.argv[1]
+const main=import.meta.main??(!!entry&&[entry,entry+'.js'].some(f=>{
+ try{return pathToFileURL(realpathSync.native(f)).href===import.meta.url}catch{return false}
+}))
+if(main){
  const port=Number(process.env.PORT||8091)
  if(!Number.isInteger(port)||port<1||port>65535)throw Error('Porta non valida.')
  const {INQUILINI_CERT:cert,INQUILINI_KEY:key}=process.env
