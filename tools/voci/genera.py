@@ -22,7 +22,7 @@ VOICES = {
 }
 
 FLOORS = ['al piano terra', 'al primo piano', 'al secondo piano']
-# Le zone devono coincidere con names/stairs/zone() in web/map.js (lo verifica voices.test.js).
+# Le zone devono coincidere con names/stairs/zone() in web/inquilini/mappa.js (lo verifica test/inquilini-voci.test.js).
 ZONES = {
     'Androne': "nell'androne", 'Guardiola': 'nella guardiola del portiere', 'Cantine': 'nelle cantine', 'Caldaie': 'nel locale caldaie',
     'Pianerottolo': 'sul pianerottolo', 'Interno 7': "nell'interno sette", 'Cucina': 'nella cucina di sua madre',
@@ -35,7 +35,7 @@ FLOOR_ZONES = [
     ['Pianerottolo', 'Interno 7', 'Cucina', 'Interno 8', 'Scala A', 'Scala B', 'Ballatoio'],
     ['Stenditoio', 'Assemblea', 'Lavatoio', 'Soffitte', 'Scala A', 'Scala B'],
 ]
-# Uscite in ordine di id (web/map.js sites): per piano prima il lato strada (z=-4), poi il retro (z=12).
+# Uscite in ordine di id (web/inquilini/mappa.js sites): per piano prima il lato strada (z=-4), poi il retro (z=12).
 EXITS = [
     "al piano terra: il portone in fondo all'androne, sulla strada",
     'al piano terra: il cancello del cortile, dietro le caldaie',

@@ -1,6 +1,6 @@
 # Installer di «Gli inquilini»
 
-Lo script `build.mjs` crea gli installer per Windows, macOS e Linux. Ognuno contiene il gioco (`server.js`, `rules.js`, `monitor.html`, tutta la cartella `web/` con texture, audio e voci), le sole dipendenze di produzione e il runtime ufficiale di Node.js. Chi installa non deve avere Node.
+Lo script `build.mjs` crea gli installer per Windows, macOS e Linux. Ognuno contiene il gioco (`server.js`, `monitor.html`, tutta la cartella `web/` con regole, texture, audio e voci), le sole dipendenze di produzione e il runtime ufficiale di Node.js. Chi installa non deve avere Node.
 
 ## Costruire
 
