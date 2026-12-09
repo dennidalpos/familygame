@@ -8,7 +8,7 @@ else{
  ws.onopen=()=>ws.send(JSON.stringify({code}))
  ws.onmessage=e=>{
   const data=JSON.parse(e.data)
-  if(data.error)return fail(data.error)
+  if(data.error){ws.onclose=null;ws.close();return fail(data.error)}
   if(!data.token)return
   // A story this cached page does not know yet: say so instead of waiting forever.
   if(!giochi[data.game]){ws.onclose=null;ws.close();return fail('Gioco non riconosciuto. Ricarica la pagina e riprova.')}

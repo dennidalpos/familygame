@@ -1,11 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {tick,start} from './rules.js'
-import {move,contact,sites,doors,height} from './web/map.js'
+import {move,contact,sites,doors,height,indizi} from './web/map.js'
 function duel(fast=false){
  const r={fast,first:false};start(r);r.t=0;return r
 }
 const step=r=>tick(r,.025,true,10)
+test('telefono e registro aprono le uscite in anticipo e solo in ordine',()=>{
+ const r=duel(),runner=r.ps.find(p=>p.runner)
+ Object.assign(runner,indizi[1]);step(r);assert.equal(r.registro,0)
+ Object.assign(runner,indizi[0]);step(r);assert.equal(r.registro,1)
+ assert.equal(r.exits.length,0)
+ Object.assign(runner,indizi[1]);step(r);assert.equal(r.exits.length,2)
+ start(r);assert.equal(r.registro,0)
+})
 test('tre prese, protezione e rivincita',()=>{
  const r=duel(),[a,b]=r.ps
  Object.assign(b,{x:a.x,z:a.z,f:a.f});step(r)

@@ -32,6 +32,7 @@ async function fixture(t,localPlay=true){
 test('home locale in sola lettura, QR limitati alle interfacce abilitate',async t=>{
  const {origin}=await fixture(t,false)
  for(const path of ['/','/index.html','/inquilini.html','/entra.html']){
+  assert.equal((await fetch(origin+path,{method:'POST',redirect:'manual'})).status,404)
   const res=await fetch(origin+path)
   assert.equal(res.url,origin+'/pc')
   const html=await res.text()

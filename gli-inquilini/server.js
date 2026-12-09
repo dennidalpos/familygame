@@ -51,7 +51,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
  const makeServer=handler=>tls?https.createServer(tls,handler):http.createServer(handler)
  const handler=async(req,res)=>{
   try{
-   if(!valid(req))throw Error()
+   if(!valid(req)||!['GET','HEAD'].includes(req.method))throw Error()
    const path=req.url.split('?')[0]
    res.setHeader('X-Content-Type-Options','nosniff')
    res.setHeader('Referrer-Policy','no-referrer')
@@ -61,7 +61,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
    if(!localPlay&&local&&['/','/index.html','/entra.html',...pages.map(p=>'/'+p)].includes(path))
     return res.writeHead(302,{Location:'/pc'}).end()
    if(path==='/pc'||path.startsWith('/pc/')){
-    if(!local||!['GET','HEAD'].includes(req.method))throw Error()
+    if(!local)throw Error()
     res.setHeader('Cache-Control','no-store')
     res.setHeader('Content-Security-Policy',csp)
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
@@ -87,7 +87,6 @@ export function create(tls,bindIP,{localPlay=false}={}){
     res.setHeader('Content-Type','application/json')
     return res.end(JSON.stringify({networks,rooms:summary}))
    }
-   if(!['GET','HEAD'].includes(req.method))throw Error()
    const file=path==='/'?'index.html':path.slice(1)
    if(!/^(?:(?:tex|kit|negativo|marea|onda|voce(?:\/(?:negativo|marea|onda))?)\/)?[\w-]+\.(js|html|css|wav|mp3|woff2|svg|jpg|png)$/.test(file))throw Error()
    res.setHeader('Cache-Control','no-cache')
@@ -150,7 +149,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
      if(m.token){
       u=r.users.find(v=>v.token===m.token)
       if(!u)return error('Sessione scaduta.')
-      u.s?.close(4000)
+      u.s?.close(4000,'replaced')
      }else{
       if(r.stage!=='wait'||r.users.length>=2)return error('Stanza occupata. Create una nuova stanza.')
       r.users.push(u={token:randomBytes(24).toString('hex'),ready:false})

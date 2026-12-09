@@ -113,7 +113,20 @@ export function campo(sp,targets,{step=1}={}){
  }
  // For a position: metres to the nearest target, the next waypoint a few steps ahead and the target.
  return p=>{
-  const f=p.ramp!=null?(p.z>(sp.stairs[p.ramp].z0+sp.stairs[p.ramp].z1)/2===sp.stairs[p.ramp].up>0?sp.stairs[p.ramp].f+1:sp.stairs[p.ramp].f):p.f
+  if(p.ramp!=null){
+   const s=sp.stairs[p.ramp],x=(s.x0+s.x1)/2
+   const landings=[{f:s.f,x,z:s.up>0?s.z0-.6:s.z1+.6},{f:s.f+1,x,z:s.up>0?s.z1+.6:s.z0-.6}]
+   let best=null
+   for(const landing of landings){
+    const node=dist.get(key(landing.f,x,landing.z))
+    if(!node)continue
+    const meters=node.d+Math.hypot(x-p.x,landing.z-p.z)
+    if(!best||meters<best.meters)best={meters,target:landing,goal:node.target,path:[landing],floorChange:landing.f>s.f}
+   }
+   if(best)best.meters=Math.ceil(best.meters)
+   return best
+  }
+  const f=p.f
   let best=null
   for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
    const n=dist.get(key(f,p.x+dx*step,p.z+dz*step))
@@ -129,7 +142,8 @@ export function campo(sp,targets,{step=1}={}){
    n=m
   }
   const same=path.filter(q=>q.f===f)
-  const way=same[Math.min(2,same.length-1)]
+  const crossing=path[1]&&path[1].f!==f&&Math.hypot(p.x-best.x,p.z-best.z)<.7
+  const way=crossing?path[1]:same[Math.min(2,same.length-1)]
   return {meters:Math.ceil(best.d+Math.hypot(best.x-p.x,best.z-p.z)),target:way,goal:best.target,path,floorChange:stairUp}
  }
 }

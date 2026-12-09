@@ -17,6 +17,9 @@ function crc32(buf){
 }
 
 function dosTime(date){
+ // Classic ZIP stores local calendar fields with years from 1980 to 2107.
+ if(date.getUTCFullYear()<1980)date=new Date(Date.UTC(1980,0,1))
+ if(date.getUTCFullYear()>2107)date=new Date(Date.UTC(2107,11,31,23,59,58))
  const time=(date.getUTCHours()<<11)|(date.getUTCMinutes()<<5)|(date.getUTCSeconds()>>1)
  const day=((date.getUTCFullYear()-1980)<<9)|((date.getUTCMonth()+1)<<5)|date.getUTCDate()
  return [time,day]
@@ -76,6 +79,8 @@ export function zip(entries,mtime){
 }
 
 function octal(buf,value,at,width){
+ if(!Number.isSafeInteger(value)||value<0||value.toString(8).length>=width)
+  throw Error('Valore fuori intervallo per ustar: '+value)
  buf.write(value.toString(8).padStart(width-1,'0')+'\0',at,width,'ascii')
 }
 
@@ -85,7 +90,7 @@ function tarHeader(e,mtime){
  if(Buffer.byteLength(name)>100){
   // ustar splits long paths at a slash: prefix (up to 155 bytes) + name (up to 100).
   const at=[...name.matchAll(/\//g)].map(m=>m.index)
-   .find(i=>i<=155&&i<name.length-1&&Buffer.byteLength(name.slice(i+1))<=100)
+   .find(i=>Buffer.byteLength(name.slice(0,i))<=155&&i<name.length-1&&Buffer.byteLength(name.slice(i+1))<=100)
   if(at===undefined)throw Error('Percorso troppo lungo per tar: '+name)
   prefix=name.slice(0,at);name=name.slice(at+1)
  }

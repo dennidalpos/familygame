@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="onda/onda.css?v=1">
 <link rel="stylesheet" href="/guide.css">
+<link rel="stylesheet" href="partita.css">
 <body class="onda">
 <canvas id="scene"></canvas><div id="shade"></div>
 <main id="menu">
@@ -47,7 +48,10 @@
 <button id="silenzio" type="button">Silenzio in onda</button>
 </div>
 </section>
-<div class="hud-actions"><a class="home-link" href="/" aria-label="Torna alla home">Home</a><button id="quit" class="line" aria-label="Chiudi stanza">×</button></div>
+<details id="hudMenu">
+<summary aria-label="Opzioni di partita">Menu</summary>
+<div class="hud-options"><a class="home-link" href="/" aria-label="Torna alla home">Torna alla home</a><button id="quit" class="line">Chiudi stanza</button></div>
+</details>
 <div id="overlay"></div>
 </div>
 <div id="fx" aria-hidden="true"></div><div id="grain" aria-hidden="true"></div>

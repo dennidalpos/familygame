@@ -1,7 +1,7 @@
-import {space,spawn,zona,things,channels,BOUND} from './mappa.js'
+import {space,spawn,zona,things,channels,ritrovo,BOUND} from './mappa.js'
 import {pausa,eco,avversario,clampInput} from '../kit/arbitro.js'
 // «La bassa marea»: the parent (genitore) against the village (paese).
-// The parent takes three things from the sunken houses and climbs back to the shore; the tide returns
+// The parent brings three named belongings to the daughter on the shore; the tide returns
 // from the lighthouse and slows everyone in the water. The village follows the footprints in the wet
 // sand, catches three times, and can ring the feast bell twice to flood the nearest channel.
 export const LEN=r=>r.fast?90:600
@@ -48,14 +48,12 @@ export function tick(r,dt,online,now){
   event('campana',P,{channel:best})
  }
  P.pending=0
- let ashore=false
  for(const p of r.ps){
   const {x,z}=p
   p.wet=flooded(r,p)
   space.move(p,dt,p.role==='genitore'?{walk:1.6,run:4,slow:p.wet?.45:1}:{walk:1.6,run:4.2,slow:p.wet?.45:1})
   const run=Math.hypot(p.dx,p.dz)>.59,moved=Math.hypot(x-p.x,z-p.z)>.01
   if(run&&moved&&r.t>=(p.step||0)){event(p.wet?'splash':'step',p);p.step=r.t+.34}
-  if(p.role==='genitore'&&p.z<0&&z>=0&&r.taken.length>=NEED)ashore=true
  }
  // Footprints in the wet sand, one every 0.6 m; none in water or while the fog hides the parent.
  if(!G.wet&&G.z>0&&r.t>=r.safe){
@@ -72,7 +70,7 @@ export function tick(r,dt,online,now){
  if(r.t>=r.safe&&space.contact(G,P,.9)){
   if(++r.hits===3)return end('presa')
   r.safe=r.t+GRACE
- }else if(ashore)return end('riva')
+ }else if(r.taken.length>=NEED&&G.z<0&&dist(G,ritrovo)<1.1)return end('riva')
  // Lingering 20 s in one place: the crier calls it out.
  const area=zona(G)
  if(area!==r.area){r.area=area;r.since=r.t}

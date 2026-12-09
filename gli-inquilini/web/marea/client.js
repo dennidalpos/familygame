@@ -1,4 +1,4 @@
-import {space,zona,houses,things,stairs} from './mappa.js'
+import {space,zona,houses,things,ritrovo} from './mappa.js'
 import {LEN,TURN,NEED,BELLS,flooded} from './regole.js'
 import {campo} from '../kit/spazio.js'
 import {fondale} from './scena.js'
@@ -24,7 +24,7 @@ const sounds={
  campana:({tone})=>{for(const t of [0,1.4]){tone(392,390,.3,3,t);tone(587,580,.18,2.5,t+.02);tone(196,195,.2,3.5,t)}},
  preso:({tone})=>{tone(880,870,.12,1.2);tone(1320,1310,.06,1.4,.15)}
 }
-const {play,setTheme,stopVoice,say,whisper,tick,onVoice}=sound($('sound'),{dir:'voce/marea/',drift:id=>id[0]==='g',sounds,themes:{mare:null},drone:[46.2,46.6,69.3]})
+const {play,setTheme,stopVoice,say,beginRound,tick,onVoice}=sound($('sound'),{captions:copione,dir:'voce/marea/',sounds,themes:{mare:null},drone:[46.2,46.6,69.3]})
 const c=comandi()
 let render
 try{render=fondale($('scene'))}
@@ -34,13 +34,13 @@ const views={
  paese:'Sul fondale c’erano sei tavole apparecchiate. Nessuno le aveva mai sparecchiate: le madri dei bambini scendevano ogni anno con la bassa marea a cambiare la tovaglia. Il genitore che hai inseguito ha preso tre cose per restituirle a chi le aspettava.'
 }
 const titles={genitore:'Sei il genitore',paese:'Sei il paese'}
-let r,index,me,other,last=0,seen=0,caption='',until=0,said={},quietSince=0,bells=0,danger=0,shake=0,ambient=20,lastHint=null,themPrev=null,route=null,routeKey=null
+let r,index,me,other,last=0,seen=0,caption='',until=0,said={},bells=0,danger=0,shake=0,ambient=20,lastHint=null,themPrev=null,route=null,routeKey=null
 const folds=banners(),folded=guide(folds)
 onVoice((id,seconds)=>{caption=id?'«'+copione[id]+'»':'';until=id?performance.now()+seconds*1000+400:0})
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
 function line(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
- if(say(id,priority)){said[key]=r.t;quietSince=r.t;return true}
+ if(say(id,priority)){said[key]=r.t;return true}
  return false
 }
 function quiet(){setTheme(null);stopVoice()}
@@ -56,18 +56,19 @@ function state(next,old,changed){
  if(changed){
   write('roomType',(r.fast?'Collaudo · 90 s':'Marea · 10 min')+'   /   '+r.code+(room.cleartext?' · In chiaro':''))
   if(game){
-   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;said={};quietSince=0;bells=0;ambient=20;lastHint=null;routeKey=null
+   beginRound(r.code,r.round,index)
+   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;said={};bells=p.bells;ambient=20;lastHint=null;routeKey=null
    show('campana',!parent);$('nomi').replaceChildren()
   }else if(r.stage==='wait'){
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
-   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il genitore prende tre cose dalle case sommerse e risale sulla riva da una delle scalette prima che torni l’acqua. Il paese segue le impronte nella sabbia: tre colpi, o la marea alta, e vince. Contenuti horror per adulti.')
+   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il genitore prende tre cose dalle case sommerse e le consegna alla figlia sulla scaletta della festa prima che torni l’acqua. Il paese segue le impronte nella sabbia: tre colpi, o la marea alta, e vince. Contenuti horror per adulti.')
    write('more','Comandi')
    write('extra','Pollice sinistro per camminare: oltre il primo anello corri, ma fai rumore. Trascina a destra per guardarti intorno. Il genitore lascia impronte sulla sabbia bagnata: durano 20 s, nell’acqua non restano. A metà partita la marea torna dal faro verso la riva; nell’acqua si va piano. Il paese ha una lanterna e può suonare due volte la campana della festa: il canale più vicino si allaga per 30 s. Dopo ogni colpo la nebbia nasconde il genitore per 6 s. Chi resta 20 s nello stesso posto viene annunciato dal banditore. Sul PC: WASD, Shift per correre, B per la campana.')
   }else{
    const won=r.result==='riva'?parent:!parent,cancel=r.result==='cancel'
    write('roomTitle',cancel?'Notte annullata':won?'Hai vinto':'Hai perso')
    const reason={riva:'Il genitore è risalito sulla riva con tre nomi.',presa:'Terzo colpo. Vince il paese.',marea:'La marea è tornata. Vince il paese.'}[r.result]
-   const final=parent?(r.result==='riva'?'Sulla riva tua figlia strappa il biglietto e lo butta in acqua. Le tre cose che hai portato su sono asciutte, come se il mare non le avesse mai toccate. Dal fondale qualcuno sta già salendo a riprenderle.':'Ti siedi al posto vuoto della tavola. Il piatto è caldo. Gli altri bambini ti guardano, e aspettano che tu dica la preghiera.'):
+   const final=parent?(r.result==='riva'?'Tua figlia legge i nomi dal palco: '+r.taken.map(id=>houses[id].child).join(', ')+'. Le famiglie riconoscono le cose sui gradini. Quando il banditore tende il sacchetto, nessuno ci mette la mano.':'Ti siedi al posto vuoto della tavola. Il piatto è caldo. Gli altri bambini ti guardano, e aspettano che tu dica la preghiera.'):
     (r.result==='riva'?'La festa finisce in silenzio. Le barche restano a terra tutta l’estate. A settembre il banditore estrae due numeri, e uno è il tuo.':'Il mare si richiude sul fondale. Domani le reti saranno piene, e nessuno chiederà di chi era la sedia vuota alla festa.')
    write('story',cancel?'Un giocatore è rimasto assente per 60 secondi. Nessun vincitore.':reason+' '+final)
    write('more','Altra prospettiva');write('extra',views[p.role])
@@ -93,7 +94,10 @@ function state(next,old,changed){
   if(e.kind==='hint'){lastHint={place:e.place,t:r.t};play('bell');line('p-luogo-'+slug(e.place),3,'hint',8);continue}
   if(e.kind==='preso'){
    play('preso')
-   if(parent){line('g-cosa'+e.thing,3);if(r.taken.length<NEED)line('g-conta'+r.taken.length,2,'conta'+r.taken.length);else line('g-tre',3)}
+   if(parent){
+    line('g-cosa'+e.thing,4)
+    if(r.taken.length===NEED)line('g-tre',3)
+   }
    else line(r.taken.length>=NEED?'p-tre':'p-preso',3,'preso'+r.taken.length)
    continue
   }
@@ -104,13 +108,11 @@ function state(next,old,changed){
  }
 }
 function director(p,parent){
- if(!said.start)line(parent?'g-inizio':'p-inizio',2,'start')
- if(!parent&&r.t>8)line('p-impronte',2,'impronte')
+ if(r.t<6&&!said.start)line(parent?'g-inizio':'p-inizio',2,'start')
  if(!r.fast&&LEN(r)-r.t<=60)line(parent?'g-ultimo':'p-ultimo',3,'ultimo')
  const q=r.ps[1-index],d=q?Math.hypot(q.x-p.x,q.z-p.z):r.near
  if(parent&&d!=null&&d<10&&r.t>=r.safe)line('g-vicino',2,'vicino',22)
  if(parent&&lastHint&&r.t-lastHint.t<1)line('g-fermo',2,'fermo',40)
- if(r.t-quietSince>38&&r.t>20)line(parent?'g-chiama'+(1+Math.floor(Math.random()*3)):'p-colpi',1,'chiama',45)
  if(r.t>=ambient){ambient=r.t+14+Math.random()*12;play('wave',Math.random()*6.28,.6)}
 }
 function ring(){
@@ -136,17 +138,17 @@ function compass(p){
  const parent=p.role==='genitore',done=r.taken.length>=NEED
  $('guide').classList.toggle('open',parent&&done)
  if(!parent){
-  write('goal','Tre colpi prima che risalga · Campana '+r.bells)
-  write('how','Segui le impronte nella sabbia bagnata. Nell’acqua non restano.');$('arrow').hidden=true;return
+  write('goal',done?'Sorveglia la scaletta della festa':'Segui le impronte')
+  write('how',done?'Il genitore deve raggiungere la figlia con la lampada.':'Tre prese fermano il genitore. La campana allaga il canale più vicino.');$('arrow').hidden=true;return
  }
  const key=done?'riva':r.taken.join()
- if(key!==routeKey){routeKey=key;route=campo(space,done?stairs.map(s=>({f:0,x:s.x,z:-1})):things.filter(s=>!r.taken.includes(s.id)))}
+ if(key!==routeKey){routeKey=key;route=campo(space,done?[ritrovo]:things.filter(s=>!r.taken.includes(s.id)))}
  const g=route(me)
- write('how',done?'Sali da una scaletta del muro, verso le luci della festa.':'Entra nelle case sommerse: sulle tavole ci sono le cose dei bambini.')
+ write('how',done?'Tua figlia ti aspetta con una lampada sulla scaletta della festa.':g?'Raccogli '+houses[g.goal.id].thing+' dalla tavola.':'Cerca sulle tavole delle case.')
  if(!g){write('goal',done?'RIVA':'Le case');$('arrow').hidden=true;return}
  const a=Math.atan2(g.target.x-me.x,g.target.z-me.z)-c.yaw
  $('arrow').hidden=false;$('arrow').style.transform='rotate('+Math.atan2(Math.sin(a),Math.cos(a))+'rad)'
- write('goal',(done?'RIVA':'Casa di '+houses[g.goal.id].child)+' · '+g.meters+' m · '+r.taken.length+'/'+NEED)
+ write('goal',(done?'Raggiungi tua figlia':'Casa di '+houses[g.goal.id].child)+' · '+g.meters+' m · '+r.taken.length+'/'+NEED)
 }
 function frame(now){
  const dt=(now-last)/1000;last=now
@@ -166,7 +168,7 @@ function frame(now){
   document.body.classList.toggle('bagnato',wet&&!overlay)
   write('place',zona(p)+(wet?' · nell’acqua':''))
   const turning=r.t<TURN(r)
-  write('clock',(r.fast?'Test · ':'')+(turning?'Marea tra ':'Alta marea ')+time((turning?TURN(r):LEN(r))-Math.max(0,r.t)))
+  write('clock',(turning?'Marea tra ':'Alta marea ')+time((turning?TURN(r):LEN(r))-Math.max(0,r.t)))
   write('hits','Colpi '+'●'.repeat(r.hits)+'○'.repeat(3-r.hits)+' · Nomi '+r.taken.length+'/'+NEED)
   write('rintocchi','Campana\n'+r.bells)
   $('campana').disabled=r.bells<=0||r.t<0

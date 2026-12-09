@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {existsSync} from 'node:fs'
-import {cp,mkdir,readFile,readdir,rm,stat,writeFile} from 'node:fs/promises'
+import {cp,mkdir,mkdtemp,readFile,readdir,rm,stat,writeFile} from 'node:fs/promises'
 import {join,relative,sep} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {ar,tarGz,zip} from './archive.mjs'
@@ -20,7 +20,10 @@ const version=pkg.version
 // Pinned for repeatable builds: change it here (or with --node=) when a new LTS is out.
 const NODE=args.node??'v26.14.0'
 const targets=(args.only??'win,mac,linux').split(',')
-const mtime=new Date(process.env.SOURCE_DATE_EPOCH?Number(process.env.SOURCE_DATE_EPOCH)*1000:Date.UTC(2026,0,1))
+const epoch=process.env.SOURCE_DATE_EPOCH
+const mtime=new Date(epoch===undefined?Date.UTC(2026,0,1):Number(epoch)*1000)
+if(epoch!==undefined&&(!/^\d+$/.test(epoch)||!Number.isFinite(mtime.getTime())))
+ throw Error('SOURCE_DATE_EPOCH deve essere un numero di secondi intero e valido.')
 const TITLE='Gli inquilini'
 const ID='gli-inquilini'
 
@@ -89,15 +92,15 @@ async function node(platform){
   await rm(archive)
   throw Error(`${file}: SHA-256 errato (${actual}), atteso ${expected}`)
  }
- const dir=join(cache,NODE,name)
  const binary=platform.startsWith('win')?`${name}/node.exe`:`${name}/bin/node`
- if(!existsSync(join(dir,binary))){
-  await mkdir(dir,{recursive:true})
+ // Only the archive was verified. Extract both files afresh, including on a cache hit.
+ const dir=await mkdtemp(join(cache,NODE,'extract-'))
+ try{
   // Windows bundles bsdtar, which also reads zip; GNU tar from Git Bash would not.
   const tool=process.platform==='win32'?join(process.env.SystemRoot??'C:\\Windows','System32','tar.exe'):'tar'
   execFileSync(tool,['-xf',archive,'-C',dir,binary,`${name}/LICENSE`],{stdio:'inherit'})
- }
- return {binary:await readFile(join(dir,binary)),license:await readFile(join(dir,name,'LICENSE'))}
+  return {binary:await readFile(join(dir,binary)),license:await readFile(join(dir,name,'LICENSE'))}
+ }finally{await rm(dir,{recursive:true,force:true})}
 }
 
 // Archive entries of a staged folder under a prefix, with executable bits where needed.

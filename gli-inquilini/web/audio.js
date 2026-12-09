@@ -1,8 +1,8 @@
-// Options for the other stories: dir of the voice clips, which voices drift around the head,
+// Per-story voice clips, corresponding subtitles,
 // extra synthesized sounds, theme files (null = drone only) and the drone's pitches.
-export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes={},drone:pitches=[41.2,41.7,61.8]}={}){
+export function sound(button,{dir='voce/',captions={},sounds={},themes={},drone:pitches=[41.2,41.7,61.8]}={}){
  let ctx,bus,musicBus,voiceBus,reverb,music,muted=false,theme=null,musicRequest=0
- let voice=null,queue=[],onVoice=()=>{},drone=null,nextBeat=0,nextBreath=0,nextCreak=0
+ let voice=null,pending=null,captionTimer,roundKey='',spoken=new Set(),onVoice=()=>{},drone=null,nextBeat=0,nextBreath=0,nextCreak=0
  const buffers=new Map()
  function load(file){
   if(!buffers.has(file)){
@@ -70,8 +70,8 @@ export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes
   theme=next;changeMusic()
  }
  function stopVoice(){
-  queue=[]
-  if(voice){const v=voice;voice=null;try{v.source.stop()}catch{}}
+  pending=null;clearTimeout(captionTimer)
+  if(voice){const v=voice;voice=null;v.source?.stop()}
   onVoice(null)
   if(ctx)musicBus.gain.setTargetAtTime(1,ctx.currentTime,.18)
  }
@@ -85,8 +85,8 @@ export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes
    musicBus=ctx.createGain();musicBus.connect(bus)
    reverb=ctx.createConvolver();reverb.buffer=impulse()
    const wet=ctx.createGain();wet.gain.value=.32;reverb.connect(wet).connect(bus)
-   voiceBus=ctx.createGain();voiceBus.connect(bus);voiceBus.connect(reverb)
-   load('apparizione.wav');load('voce/sussurri.mp3');changeMusic()
+   voiceBus=ctx.createGain();voiceBus.connect(bus)
+   load('apparizione.wav');changeMusic()
   }
   ctx.resume().catch(()=>{});icon()
  }
@@ -106,45 +106,55 @@ export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes
   if(document.hidden){stopVoice();setTheme(null)}
  })
  icon()
- // Voice lines: one at a time, by priority; urgent lines cut lesser ones.
- function say(id,priority=1,caption=true){
-  if(!live())return false
-  if(voice){
-   if(priority>voice.priority){try{voice.source.stop()}catch{};voice=null}
-   else{
-    if(queue.some(q=>q.id===id)||voice.id===id)return true
-    queue.push({id,priority,caption});queue.sort((a,b)=>b.priority-a.priority);queue.length=Math.min(queue.length,3)
-    return true
-   }
+ // The two phones keep independent dialogue histories, including across a reload.
+ function beginRound(code,round,index){
+  roundKey=[code,round,index].join('/')
+  let saved
+  try{saved=JSON.parse(sessionStorage.getItem('dialogo'))}catch{}
+  spoken=new Set(saved?.key===roundKey&&Array.isArray(saved.ids)?saved.ids:[])
+ }
+ function say(id,priority=1){
+  if(document.hidden||!captions[id])return false
+  if(spoken.has(id)||voice?.id===id||pending?.id===id)return true
+  const item={id,priority,expires:performance.now()+5000}
+  if(voice&&priority<=voice.priority){
+   if(priority>=3&&(!pending||priority>=pending.priority))pending=item
+   return true
   }
-  start({id,priority,caption});return true
+  stopVoice()
+  start(item)
+  return true
  }
  function start(item){
-  const entry={...item,source:null};voice=entry
+  voice=item
+  const finish=()=>{
+   if(voice!==item)return
+   voice=null;onVoice(null)
+   const next=pending;pending=null
+   if(next&&performance.now()<next.expires){start(next);return}
+   if(ctx)musicBus.gain.setTargetAtTime(1,ctx.currentTime,.25)
+  }
+  function display(seconds){
+   spoken.add(item.id)
+   try{sessionStorage.setItem('dialogo',JSON.stringify({key:roundKey,ids:[...spoken]}))}catch{}
+   onVoice(item.id,seconds)
+  }
+  function subtitleOnly(){
+   const seconds=Math.max(2,captions[item.id].length/16)
+   display(seconds);captionTimer=setTimeout(finish,seconds*1000)
+  }
+  if(!live()){subtitleOnly();return}
   load(dir+item.id+'.mp3').then(buffer=>{
-   if(voice!==entry)return
-   if(!buffer||!live()){voice=null;return next()}
-   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
-   source.buffer=buffer;entry.source=source;gain.gain.value=1.15
-   // The mother drifts around the listener's head; the dead stay close and centred.
-   if(drift(item.id)){
-    const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=.13;depth.gain.value=.55
-    lfo.connect(depth).connect(pan.pan);lfo.start();lfo.stop(ctx.currentTime+buffer.duration+.1)
-   }
-   source.connect(gain).connect(pan).connect(voiceBus)
-   musicBus.gain.setTargetAtTime(.28,ctx.currentTime,.05)
-   if(item.caption)onVoice(item.id,buffer.duration)
-   source.onended=()=>{
-    source.disconnect();gain.disconnect();pan.disconnect()
-    if(voice===entry){voice=null;onVoice(null);next()}
-   }
+   if(voice!==item)return
+   if(!buffer||!live()){subtitleOnly();return}
+   const source=ctx.createBufferSource()
+   source.buffer=buffer;item.source=source
+   source.connect(voiceBus)
+   musicBus.gain.setTargetAtTime(.22,ctx.currentTime,.05)
+   display(buffer.duration)
+   source.onended=()=>{source.disconnect();finish()}
    source.start()
   })
- }
- function next(){
-  const item=queue.shift()
-  if(item)setTimeout(()=>{if(!voice)start(item)},350)
-  else if(ctx)musicBus.gain.setTargetAtTime(1,ctx.currentTime,.4)
  }
  function play(kind,angle=0,volume=1){
   if(!live())return
@@ -189,20 +199,6 @@ export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes
   sounds[kind]?.({ctx,tone,pan,volume,bus})
   setTimeout(()=>pan.disconnect(),8000)
  }
- // A few seconds of reversed whispers from a random direction.
- function whisper(angle=Math.random()*6.28,volume=.5){
-  if(!live())return
-  load('voce/sussurri.mp3').then(buffer=>{
-   if(!buffer||!live())return
-   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createPanner(),t=ctx.currentTime,len=3.2
-   pan.panningModel='HRTF';pan.setPosition(Math.sin(angle),0,-Math.cos(angle))
-   source.buffer=buffer
-   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+.6);gain.gain.linearRampToValueAtTime(0,t+len)
-   source.connect(gain).connect(pan);pan.connect(bus);pan.connect(reverb)
-   source.onended=()=>{source.disconnect();gain.disconnect();pan.disconnect()}
-   source.start(t,Math.random()*(buffer.duration-len),len)
-  })
- }
  // Called every frame: heartbeat and breath follow the danger, creaks fill silence.
  function tick(danger=0,running=false){
   if(!live()||!theme)return
@@ -221,9 +217,9 @@ export function sound(button,{dir='voce/',drift=id=>id[0]==='m',sounds={},themes
    src.buffer=b;src.connect(f).connect(g).connect(bus);src.start();nextBreath=now+.7+Math.random()*.25
   }
   if(now>=nextCreak){
-   if(nextCreak)Math.random()<.5?play('creak',Math.random()*6.28,.7):whisper(undefined,.25)
+   if(nextCreak&&!voice)play('creak',Math.random()*6.28,.35)
    nextCreak=now+9+Math.random()*16
   }
  }
- return {play,setTheme,stopVoice,say,whisper,tick,onVoice:fn=>onVoice=fn}
+ return {play,setTheme,stopVoice,say,beginRound,tick,onVoice:fn=>onVoice=fn}
 }

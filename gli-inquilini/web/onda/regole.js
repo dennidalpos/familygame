@@ -1,4 +1,4 @@
-import {space,spawn,room,rooms,gestures} from './mappa.js'
+import {space,spawn,room,rooms,gestures,nastri} from './mappa.js'
 import {pausa,clampInput} from '../kit/arbitro.js'
 // «Fuori onda»: the night host (conduttore) against the presence (presenza) in the host's flat.
 // The presence walks the flat and repeats the gestures the caller describes on air: four of six win.
@@ -21,7 +21,7 @@ export function start(r){
  const host={role:'conduttore',f:0,x:0,z:0,yaw:0,ramp:null,dx:0,dz:0,tune:band(3),silences:0,answers:0,ask:null,pick:null}
  const ghost={role:'presenza',...spawn.presenza,ramp:null,dx:0,dz:0,act:.25}
  Object.assign(r,{ps:r.first?[host,ghost]:[ghost,host],stage:'play',t:-4,
-  done:[],doing:null,hits:0,safe:0,charges:CHARGES,pend:null,call:null,next:firstCall(r),out:0,
+  nastro:nastri[Math.floor(Math.random()*nastri.length)],done:[],doing:null,hits:0,safe:0,charges:CHARGES,pend:null,call:null,next:firstCall(r),out:0,
   events:[],serial:0,round:(r.round||0)+1,pause:null,result:null,last:false})
 }
 export const roles=r=>[r.ps.find(p=>p.role==='conduttore'),r.ps.find(p=>p.role==='presenza')]
@@ -49,8 +49,8 @@ export function tick(r,dt,online,now){
  const moved=Math.hypot(x-P.x,z-P.z)>.01
  P.act=r.doing?1:moved?(Math.hypot(P.dx,P.dz)>.59?.9:.6):.25
  // Gestures: stand at the spot long enough.
- const g=gestures.find(g=>!r.done.includes(g.id)&&dist(g,P)<REACH)
- if(!g)r.doing=null
+ const g=gestures[r.nastro[r.done.length]]
+ if(!g||dist(g,P)>=REACH)r.doing=null
  else if(r.doing?.id!==g.id)r.doing={id:g.id,since:r.t}
  else if(r.t-r.doing.since>=HOLD){
   r.done.push(g.id);r.doing=null;event('gesto',{id:g.id,room:rooms.indexOf(g.room)})
@@ -80,7 +80,7 @@ export function tick(r,dt,online,now){
  }
 }
 export const seconds=r=>Math.max(0,Math.ceil(LEN(r)-Math.max(0,r.t)))
-export const secret=['events','doing','next','last']
+export const secret=['events','doing','next','last','nastro']
 // What the needle shows on the host's band: the presence's room, how well tuned, how much it stirs.
 export function signal(r){
  if(r.t<r.out)return null
@@ -97,5 +97,5 @@ export function view(r,u,i,now){
  if(p.role==='conduttore')return {ps,near:null,events,signal:signal(r),doing:null}
  // The presence hears how close the host's dial is to its own room.
  const ascolto=r.t<r.out?0:Math.round(quality(r.ps[j].tune,room(p),drift(r))*10)/10
- return {ps,near:null,events,ascolto,doing:r.doing?{id:r.doing.id,left:Math.max(0,Math.round((HOLD-(r.t-r.doing.since))*10)/10)}:null}
+ return {ps,near:null,events,ascolto,prossimo:r.nastro[r.done.length],doing:r.doing?{id:r.doing.id,left:Math.max(0,Math.round((HOLD-(r.t-r.doing.since))*10)/10)}:null}
 }

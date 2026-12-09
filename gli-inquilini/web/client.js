@@ -1,4 +1,4 @@
-import {zone,height,floors,move,sites,noises} from './map.js'
+import {zone,height,floors,move,sites,noises,indizi} from './map.js'
 import {world} from './world.js'
 import {sound} from './audio.js'
 import {routesTo} from './escape-route.js'
@@ -6,7 +6,7 @@ import {copione} from './voce/copione.js'
 import {$,write,show,land,time,fx,cue,banners,guide} from './kit/hud.js'
 import {comandi} from './kit/comandi.js'
 import {stanza} from './kit/stanza.js'
-const {play,setTheme,stopVoice,say,whisper,tick,onVoice}=sound($('sound'))
+const {play,setTheme,stopVoice,say,beginRound,tick,onVoice}=sound($('sound'),{captions:copione})
 const c=comandi()
 let render
 try{render=world($('scene'))}
@@ -16,14 +16,14 @@ const views=['Lui non sa di essere il bambino. Crede di essere venuto a svuotare
 let r,index,seen=0,caption='',until=0,ghost=0
 let me,other,last=0
 const folds=banners(),folded=guide(folds)
-let scareAt=-Infinity,shake=0,danger=0,said={},quietSince=0,ambient=15
+let scareAt=-Infinity,shake=0,danger=0,said={},ambient=15
 // Captions always match the clip that is playing.
 onVoice((id,seconds)=>{caption=id?'«'+copione[id]+'»':'';until=id?performance.now()+seconds*1000+400:0})
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
 // Speak once per key, or again after a cooldown in game seconds.
 function line(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
- if(say(id,priority)){said[key]=r.t;quietSince=r.t;return true}
+ if(say(id,priority)){said[key]=r.t;return true}
  return false
 }
 // Warm the route graph before the doors open.
@@ -38,17 +38,18 @@ function state(next,old,changed){
  if(changed){
   write('roomType',(r.fast?'Collaudo · 45 + 45 s':'Duello · 8 + 3 min')+'   /   '+r.code+(room.cleartext?' · In chiaro':''))
   if(game){
-   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;ghost=12;said={};quietSince=0;shake=0;ambient=15
+   beginRound(r.code,r.round,index)
+   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;ghost=12;said={};shake=0;ambient=15
   }else if(r.stage==='wait'){
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
-   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il fuggitivo resiste finché le porte si aprono, poi esce da una porta con l’insegna rossa USCITA seguendo le impronte rosse. Il vicino vince con tre colpi, cioè tre prese, o allo scadere del tempo. Contenuti horror per adulti.')
+   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il telefono dell’interno 7 squilla. Rispondi e raggiungi il registro in guardiola per aprire le uscite prima che finisca l’assemblea. Il vicino vince con tre colpi, cioè tre prese, o allo scadere del tempo. Contenuti horror per adulti.')
    write('more','Comandi')
    write('extra','Pollice sinistro per camminare: oltre il primo anello corri, ma fai rumore. Trascina a destra per guardarti intorno. In alto la bussola indica l’uscita più vicina, i metri e il piano. Dopo ogni colpo il fuggitivo è invisibile per 6 s e non può uscire finché non torna visibile. Se resta 20 s nella stessa zona, le lampade di quella zona diventano rosse e una voce dice al vicino dove si trova. Le scale sono in fondo ai corridoi: Scala A a sinistra, Scala B a destra. Sul PC: WASD, Shift per correre, trascina con il mouse.')
   }else{
    const out=r.result==='out',cancel=r.result==='cancel'
    write('roomTitle',cancel?'Duello annullato':out===runner?'Hai vinto':'Hai perso')
    const reason=out?'Il fuggitivo è uscito.':r.result==='caught'?'Terzo colpo. Vince il vicino.':'Tempo scaduto. Vince il vicino.'
-   const final=runner?(out?'A casa tua mescoli il latte e batti tre volte il cucchiaino sul bordo della tazza, come faceva lei. Dal corridoio buio qualcuno bussa tre volte. Non hai mai dato a nessuno il tuo nuovo indirizzo.':'L’assemblea approva all’unanimità. Ti consegnano le chiavi dell’interno 7. Sul campanello c’è già il tuo nome, scritto con la grafia di tua madre.'):
+   const final=runner?(out?'Dalla strada senti il telefono squillare un’ultima volta. Alla finestra del sette tua madre posa la cornetta e spegne la luce.':'L’assemblea approva all’unanimità. Ti consegnano le chiavi dell’interno 7. Sul campanello c’è già il tuo nome, scritto con la grafia di tua madre.'):
     (out?'Un appartamento vuoto va riempito: lo dice il regolamento. Stanotte l’assemblea mette ai voti il tuo nome. Hai già sentito bussare tre volte.':'L’interno 7 è di nuovo abitato. Al bambino lasciano la luce accesa, come piace a lui. Domani ha scuola. Domani ha sempre scuola.')
    write('story',cancel?'Un giocatore è rimasto assente per 60 secondi. Nessun vincitore.':reason+' '+final)
    write('more','Altra prospettiva');write('extra',views[runner?1:0])
@@ -94,14 +95,14 @@ function state(next,old,changed){
 const OPEN=r=>r.fast?45:480,END=r=>r.fast?90:660
 // Voice director: every line answers something happening right now.
 function director(old,p,runner){
- if(!said.start)line(runner?'m-inizio':'v-inizio',2,'start')
+ if(r.t<6&&!said.start)line(runner?'m-inizio':'v-inizio',2,'start')
  const open=!!r.exits.length
- if(!open&&runner&&OPEN(r)-r.t<=30)line('m-presto',2)
+ if(!open&&runner&&r.registro===0&&OPEN(r)-r.t<=15)line('m-presto',2)
  if(open&&!old?.exits?.length){
   play('bell')
   const g=routesTo(r.exits)(p)
-  if(runner){line('m-aperte',3);line('m-uscita'+(g?.exit.id??r.exits[0].id),3)}
-  else{line('v-aperte',3);for(const e of r.exits)line('v-uscita'+e.id,3)}
+  if(runner)line('m-uscita'+(g?.exit.id??r.exits[0].id),4)
+  else line('v-aperte',4)
  }
  if(open&&!r.fast&&END(r)-r.t<=60)line(runner?'m-ultimo':'v-ultimo',3,'ultimo')
  if(runner){
@@ -109,14 +110,14 @@ function director(old,p,runner){
   const d=q?Math.hypot(q.x-p.x,q.z-p.z,(q.f-p.f)*6):r.near
   if(d!=null&&d<7&&r.t>=r.safe&&line(said.alt?'m-vicino':'m-vicino2',2,'vicino',22))said.alt=!said.alt
   if(open&&r.safe>r.t&&r.exits.some(e=>e.f===p.f&&Math.hypot(p.x-e.x,p.z-e.z)<2.6))line('m-invisibile',3,'invisibile',15)
-  if(!open&&r.t-quietSince>38&&r.t>20)line('m-chiama'+(1+Math.floor(Math.random()*3)),1,'chiama',38)
- }else if(!open&&r.t-quietSince>40&&r.t>25)line('v-colpi',1,'colpi',60)
+ }
+ if(!open&&r.registro===1)line(runner?'m-chiama1':'v-colpi',3)
  // The building makes its own noises: the phone in flat 7, the porter's TV, knocks behind the bricks.
  if(r.t>=ambient){
   ambient=r.t+18+Math.random()*17
   const near=noises.filter(n=>n.f===p.f&&Math.hypot(n.x-p.x,n.z-p.z)<14)
   const n=near[Math.floor(Math.random()*near.length)]
-  if(n)play(n.kind,Math.atan2(n.x-p.x,n.z-p.z)-c.yaw,Math.max(.25,1-Math.hypot(n.x-p.x,n.z-p.z)/14))
+  if(n&&(n.kind!=='phone'||r.registro===0))play(n.kind,Math.atan2(n.x-p.x,n.z-p.z)-c.yaw,Math.max(.25,1-Math.hypot(n.x-p.x,n.z-p.z)/14))
  }
 }
 function noise(kind,a,v){play(kind,a,v);cue(a)}
@@ -138,10 +139,15 @@ function compass(p,safe){
  const open=!!r.exits.length
  $('guide').classList.toggle('open',open)
  if(!open){
-  const left=time(OPEN(r)-Math.max(0,r.t))
-  write('goal',p.runner?'Porte chiuse · si aprono tra '+left:'Tre colpi prima che si aprano le porte · '+left)
-  write('how',p.runner?'Nasconditi dagli inquilini. Non restare fermo nella stessa zona.':'Ascolta i passi. Le lampade rosse e l’assemblea ti dicono dove si nasconde.')
-  arrow.hidden=true;return null
+  write('goal',p.runner?(r.registro?'Cancella il tuo nome':'Rispondi al telefono'):(r.registro?'Proteggi il registro':'Trova il fuggitivo'))
+  write('how',r.registro?'Guardiola, piano terra. Il registro apre le uscite.':'Interno 7, primo piano. Il telefono è nella stanza di tua madre.')
+  if(!p.runner){arrow.hidden=true;return null}
+  const key='indizio'+r.registro
+  if(key!==routeKey){routeKey=key;route=routesTo([indizi[r.registro]])}
+  const g=route(me)
+  arrow.hidden=!g
+  if(g)arrow.style.transform='rotate('+(Math.atan2(g.target.x-me.x,g.target.z-me.z)-c.yaw)+'rad)'
+  return null
  }
  const key=r.exits.map(e=>e.id).join()
  if(key!==routeKey){routeKey=key;route=routesTo(r.exits)}
@@ -165,7 +171,7 @@ function frame(now){
   const p=r.ps[index],q=r.ps[1-index],open=!!r.exits.length
   const safe=r.safe>r.t&&r.t>=0
   const lost=room.lost(now)
-  const brief=p.runner?'Sei il fuggitivo\nResisti finché le porte si aprono ('+time(OPEN(r))+').\nPoi segui le impronte rosse fino all’insegna USCITA.':'Sei il vicino\nTre colpi, tre prese, prima che esca. Articolo 7.\nLampade rosse e voci ti dicono dove si nasconde.'
+  const brief=p.runner?'Sei il fuggitivo\nRispondi al telefono del sette. Cancella il tuo nome in guardiola.\nLe impronte ti guideranno fuori.':'Sei il vicino\nIl suo nome è nel registro. Raggiungilo tre volte prima che esca.'
   const overlay=!land()?'Ruota il telefono in orizzontale':lost?'Connessione persa · Riconnessione…':r.wait?'Partita in pausa · '+r.wait+' s\nIn attesa dell’altro giocatore':r.t<0?brief+'\n'+Math.ceil(-r.t):''
   if(lost||!land())setTheme(null)
   if(!overlay&&r.t-scareAt<.64)scareAge=r.t-scareAt
@@ -173,7 +179,7 @@ function frame(now){
   if(overlay)c.stop()
   me=smooth(me,p,dt,!overlay);other=smooth(other,q,dt,false)
   write('place',zone(p)+' · '+floors[p.f]+(p.ramp?' ↔ '+floors[p.f+1]:''))
-  write('clock',(r.fast?'Test · ':'')+(open?'Fuga ':'Porte tra ')+time((open?END(r):OPEN(r))-Math.max(0,r.t)))
+  write('clock',(open?'Fuga ':'Assemblea ')+time((open?END(r):OPEN(r))-Math.max(0,r.t)))
   write('hits','Colpi '+'●'.repeat(r.hits)+'○'.repeat(3-r.hits))
   const hint=r.events.find(e=>e.kind==='hint')
   $('notice').classList.toggle('hint',!safe&&!!hint)
@@ -191,7 +197,7 @@ function frame(now){
  }else danger=0
  if(r?.stage==='end')r.compare=$('extra').hidden?null:r.ps[index].runner?'child':'adult'
  const out=render(now,me,other,c.yaw,c.pitch,r,game,scareAge,{trail,danger,shake})
- if(out?.apparition){whisper(undefined,.55);fx('glitch')}
+ if(out?.apparition)fx('glitch')
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

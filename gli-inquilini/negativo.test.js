@@ -3,11 +3,26 @@ import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {start,tick,input,view,LEN,roles,pose} from './web/negativo/regole.js'
 import {space,zona,zones,guests,spawn,floors,lights} from './web/negativo/mappa.js'
+import {campo} from './web/kit/spazio.js'
 import {copione} from './web/voce/negativo/copione.js'
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
 function duel(fast=false){const r={fast,first:false};start(r);r.t=0;return r}
 const step=(r,n=1,dt=.025)=>{for(let i=0;i<n;i++)tick(r,dt,true,10)}
 const face=(p,q)=>{p.yaw=Math.atan2(q.x-p.x,q.z-p.z)}
+
+test('la bussola porta la fotografa dal salone alla vasca di sviluppo',()=>{
+ const room={f:0,x:4,z:-7.5}
+ const route=campo(space,[room],{step:.5})
+ const p={...spawn.foto,ramp:null}
+ for(let i=0;i<1200;i++){
+  const guide=route(p)
+  assert.ok(guide)
+  if(p.f===room.f&&Math.hypot(p.x-room.x,p.z-room.z)<.5)return
+  const dx=guide.target.x-p.x,dz=guide.target.z-p.z,d=Math.hypot(dx,dz)||1
+  p.dx=dx/d;p.dz=dz/d;space.move(p,.025)
+ }
+ assert.fail('La guida si interrompe prima della camera oscura')
+})
 
 test('ruoli, rivincita a ruoli scambiati e posizioni di partenza libere',()=>{
  const r=duel(),[F,O]=roles(r)
@@ -41,6 +56,11 @@ test('scatto: pose, ricarica, colpo da vicino, inquadrato ma lontano, tre negati
  const far=r.events.find(e=>e.kind==='scatto'&&e.shot===5)
  assert.ok(far.inframe&&!far.hit,JSON.stringify(far))
  r.t+=2;Object.assign(O,{z:-1.5});face(F,O);input(r,F,{dx:0,dz:0,yaw:F.yaw,shots:6});step(r)
+ assert.equal(r.negativi,3);assert.equal(r.stage,'play')
+ r.pose=0;r.rullini=0;step(r,200);assert.equal(r.stage,'play')
+ Object.assign(F,{f:0,x:4,z:-7});step(r,100)
+ F.f=1;step(r);F.f=0;step(r,100);assert.equal(r.stage,'play')
+ step(r,70)
  assert.equal(r.result,'negativi')
 })
 
@@ -60,7 +80,8 @@ test('camera oscura: rullino nuovo dopo qualche secondo; pellicola finita',()=>{
  Object.assign(F,{f:0,x:4,z:-7,ramp:null})
  assert.equal(zona(F),'Camera oscura')
  step(r,200);assert.equal(r.pose,8)
- r.pose=2;step(r,200);assert.equal(r.pose,5);assert.equal(r.rullini,1)
+ r.pose=4;step(r,200);assert.equal(r.pose,4);assert.equal(r.rullini,2)
+ r.pose=3;step(r,200);assert.equal(r.pose,6);assert.equal(r.rullini,1)
  const e=r.events.find(e=>e.kind==='sviluppo');assert.ok(zones.includes(e.place))
  r.pose=0;r.rullini=0;r.shotAt=r.t-1;step(r);assert.equal(r.result,'pellicola')
 })

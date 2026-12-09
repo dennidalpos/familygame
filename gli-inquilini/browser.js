@@ -11,22 +11,49 @@ try{
  const errors=[]
  const pages=[]
  for(let i=0;i<2;i++){
-  const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:844,height:390}})
-  pages.push(p)
-  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
-  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,200))}})
-  await p.route('**/*',route=>{
+  const context=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:844,height:390}})
+  context.on('page',p=>p.on('pageerror',e=>{errors.push(e.message);console.error(e)}))
+  context.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,200))}})
+  await context.route('**/*',route=>{
    if(!route.request().url().startsWith(base+'/')){errors.push(route.request().url());return route.abort()}
    return route.continue()
   })
+  const p=await context.newPage()
+  pages.push(p)
   await p.goto(base)
  }
  const [a,b]=pages
  const shot=async(p,name)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+name+'.png'})}
+ async function smallScreen(p,controls){
+  await p.setViewportSize({width:568,height:320})
+  for(const id of controls){
+   const reachable=await p.locator(id).evaluate(el=>{
+    const b=el.getBoundingClientRect()
+    return b.width>=44&&b.height>=44&&b.top>=0&&b.bottom<=innerHeight&&
+     el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+   })
+   assert.ok(reachable,'Comando raggiungibile a 568 × 320: '+id)
+  }
+ }
  await b.goto(base+'/pc')
  await b.getByRole('button',{name:'Guida',exact:true}).tap()
  await b.getByRole('dialog',{name:'Come iniziare'}).waitFor()
  await b.getByRole('button',{name:'Chiudi guida'}).tap()
+ // The same event, including after a reconnect, should produce one subtitle per round.
+ const dialogue=await b.evaluate(async()=>{
+  const {sound}=await import('/audio.js')
+  const audio=sound(document.createElement('button'),{captions:{voce:'Telefono del sette.'}})
+  const heard=[]
+  audio.onVoice(id=>{if(id)heard.push(id)})
+  audio.beginRound('prova',1,0);audio.say('voce')
+  audio.stopVoice();audio.beginRound('prova',1,0);audio.say('voce')
+  audio.beginRound('prova',2,0);audio.say('voce');audio.stopVoice()
+  return heard
+ })
+ assert.deepEqual(dialogue,['voce','voce'])
+ await b.goto(base+'/entra.html#000000')
+ await b.waitForSelector('#back')
+ assert.equal(await b.locator('#status').textContent(),'Stanza non trovata.')
  await b.goto(base)
  await a.setViewportSize({width:390,height:844})
  await a.getByRole('button',{name:'Guida',exact:true}).tap()
@@ -63,6 +90,13 @@ try{
  await a.selectOption('#mode',{index:1});await a.tap('#create')
  await a.waitForSelector('#roomTitle')
  const r=[...rooms.values()][0]
+ const secondTab=await a.context().newPage()
+ await secondTab.goto(base+'/inquilini.html#resume')
+ await secondTab.waitForSelector('#roomTitle')
+ await a.waitForFunction(()=>document.querySelector('#status').textContent==='Stanza aperta in un’altra scheda.')
+ assert.equal(await a.locator('#resume').isVisible(),true)
+ await a.tap('#resume');await a.waitForSelector('#roomTitle')
+ await secondTab.close()
  await a.getByRole('button',{name:'Guida',exact:true}).tap()
  await a.getByRole('button',{name:'Chiudi guida'}).tap()
  assert.equal(await a.getByRole('link',{name:'Torna alla home'}).isVisible(),true)
@@ -76,6 +110,11 @@ try{
  await runner.waitForSelector('#how',{state:'hidden',timeout:8000});await shot(runner,'play-folded')
  await runner.tap('#fold');await runner.waitForSelector('#how')
  await runner.tap('#fold');await runner.waitForSelector('#how',{state:'hidden'})
+ await smallScreen(runner,['#pad','#hudMenu summary','#fold'])
+ await runner.tap('#fold');await runner.waitForSelector('#how')
+ await runner.tap('#fold');await runner.waitForSelector('#how',{state:'hidden'})
+ await shot(runner,'piccolo-condominio')
+ await runner.setViewportSize({width:844,height:390})
  const box=await runner.locator('#pad').boundingBox()
  const cdp=await runner.context().newCDPSession(runner)
  const touch=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{id:1,x:box.x+box.width/2,y:box.y+10},{id:2,x,y:180}]:[]})
@@ -108,6 +147,7 @@ try{
  Q.x=11;r.t=45
  await runner.waitForSelector('#guide.open')
  const e=r.exits[0]
+ await runner.tap('#hudMenu summary')
  await runner.getByRole('link',{name:'Torna alla home'}).tap()
  await runner.waitForSelector('#resumeLink')
  assert.equal(new URL(runner.url()).pathname,'/')
@@ -160,6 +200,7 @@ try{
  await ospite.keyboard.down('KeyD');await ospite.waitForTimeout(400);await ospite.keyboard.up('KeyD')
  assert.equal(O.x,0,'statua quando è guardato');assert.ok(O.frozen)
  await ospite.waitForFunction(()=>document.body.classList.contains('guardato'))
+ await smallScreen(foto,['#scatta','#pad','#hudMenu summary'])
  await shot(foto,'negativo-mirino');await shot(ospite,'negativo-statua')
  await foto.tap('#scatta')
  await foto.waitForSelector('#rullino figure.preso')
@@ -169,8 +210,12 @@ try{
  n.t=n.safe;Object.assign(O,{x:F.x,z:F.z+.6,f:F.f})
  await foto.waitForFunction(()=>document.querySelector('#hits').textContent.includes('Mani ●○○'))
  assert.equal(n.mani,1)
+ await foto.reload();await foto.waitForSelector('#hud')
+ await foto.waitForSelector('#overlay',{state:'hidden'})
  n.negativi=2;n.t=n.safe+.5;Object.assign(O,{x:0,z:-8.3,f:1});Object.assign(F,{x:0,z:-5.3,f:1})
  await foto.waitForTimeout(1300);await foto.tap('#scatta')
+ await foto.waitForFunction(()=>document.querySelector('#goal').textContent.includes('Sviluppa'))
+ Object.assign(F,{f:0,x:4,z:-7,ramp:null})
  await foto.waitForSelector('#roomTitle')
  assert.equal(n.result,'negativi')
  assert.equal(await foto.locator('#roomTitle').textContent(),'Hai vinto')
@@ -188,6 +233,7 @@ try{
  const gi=m.ps.findIndex(p=>p.role==='genitore'),genitore=pages[gi],paese=pages[1-gi],G=m.ps[gi],V=m.ps[1-gi]
  assert.equal(await paese.locator('#campana').isVisible(),true)
  assert.equal(await genitore.locator('#campana').isVisible(),false)
+ await smallScreen(paese,['#campana','#pad','#hudMenu summary'])
  Object.assign(V,{x:0,z:36});Object.assign(G,{x:0,z:44})
  await genitore.keyboard.down('ShiftLeft');await genitore.keyboard.down('KeyW');await genitore.waitForTimeout(800);await genitore.keyboard.up('KeyW');await genitore.keyboard.up('ShiftLeft')
  assert.ok(m.prints.length>=3,'impronte '+m.prints.length)
@@ -198,6 +244,11 @@ try{
  await paese.tap('#campana')
  await paese.waitForFunction(()=>document.querySelector('#rintocchi').textContent.includes('1'))
  assert.equal(m.bells,1);assert.ok(m.flood.some(t=>t>m.t))
+ await paese.reload();await paese.waitForSelector('#hud')
+ await paese.waitForSelector('#overlay',{state:'hidden'})
+ await paese.tap('#campana')
+ await paese.waitForFunction(()=>document.querySelector('#campana').disabled)
+ assert.equal(m.bells,0)
  for(const id of [0,2,4]){const h=m.ps[gi];Object.assign(h,{x:[-14,-3,-16][id/2],z:[13.6,26.6,40.6][id/2]});await genitore.waitForTimeout(150)}
  assert.deepEqual(m.taken.slice().sort(),[0,2,4])
  await genitore.waitForFunction(()=>document.querySelectorAll('#nomi span').length===3)
@@ -219,9 +270,13 @@ try{
  for(const p of pages)await p.tap('#ready')
  await a.waitForSelector('#hud');await a.waitForSelector('#overlay',{state:'hidden'})
  const hi=o.ps.findIndex(p=>p.role==='conduttore'),regia=pages[hi],presenza=pages[1-hi],ghost=o.ps[1-hi]
- o.next=1e9
+ o.nastro=[0,1,4,2];o.next=1e9
  assert.equal(await regia.locator('#regia').isVisible(),true);assert.equal(await regia.locator('#scene').isVisible(),false)
  assert.equal(await presenza.locator('#regia').isVisible(),false);assert.equal(await presenza.locator('#scene').isVisible(),true)
+ await smallScreen(regia,['#silenzio','.linea:first-child','#hudMenu summary'])
+ await regia.waitForSelector('#caption:not(:empty)')
+ assert.ok(await regia.evaluate(()=>document.querySelector('#caption').getBoundingClientRect().top>=document.querySelector('#regia').getBoundingClientRect().bottom))
+ await shot(regia,'piccolo-regia')
  Object.assign(ghost,{x:6.4,z:9.4})
  await regia.locator('#pianta .stanza',{hasText:'Soggiorno'}).tap()
  await presenza.keyboard.down('KeyD')
@@ -241,7 +296,7 @@ try{
  assert.deepEqual(o.done,[0])
  await presenza.waitForFunction(()=>document.querySelectorAll('#fatti span').length===1)
  await shot(presenza,'onda-gesto')
- o.done=[0,1,2];Object.assign(ghost,{x:2.6,z:1.4})
+ o.done=[0,1,4];Object.assign(ghost,{x:12.9,z:7.2})
  await presenza.waitForSelector('#roomTitle',{timeout:6000})
  assert.equal(o.result,'gesti')
  assert.equal(await presenza.locator('#roomTitle').textContent(),'Hai vinto')

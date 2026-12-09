@@ -7,6 +7,7 @@ import {pausa,eco,avversario,clampInput} from '../kit/arbitro.js'
 export const LEN=r=>r.fast?90:600
 export const FREEZE=.9,FRAME=.36,SHOT_RANGE=7,COOLDOWN=1.2,GRACE=6,DEVELOP=4
 export const pose=r=>r.fast?8:12
+export const puoSviluppare=r=>r.rullini>0&&r.pose<pose(r)/2
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,space.height(a)-space.height(b))
 export function start(r){
  r.first=r.first==null?Math.random()<.5:!r.first
@@ -44,14 +45,15 @@ export function tick(r,dt,online,now){
  // The shutter.
  if(F.pending){
   F.pending=false
-  if(r.pose>0&&r.t-r.shotAt>=COOLDOWN){
+  if(r.negativi<3&&r.pose>0&&r.t-r.shotAt>=COOLDOWN){
    r.pose--;r.shotAt=r.t
    const inframe=space.seen(F,O,FRAME,30),d=dist(F,O)
    const hit=inframe&&d<=SHOT_RANGE&&!grace
-   event('scatto',F,{shot:F.shots,hit,inframe,d:Math.round(d),yaw:F.yaw})
+   event('scatto',F,{shot:F.shots,hit,inframe,grace:inframe&&d<=SHOT_RANGE&&grace,d:Math.round(d),yaw:F.yaw})
    if(hit){
     r.safe=r.t+GRACE
-    if(++r.negativi===3)return end('negativi')
+    r.negativi++
+    if(r.negativi===3)r.develop=0
    }
   }
  }
@@ -62,14 +64,15 @@ export function tick(r,dt,online,now){
   if(++r.mani===3)return end('mani')
  }
  // The darkroom: a few seconds there develop the film and load a new roll.
- if(zona(F)==='Camera oscura'&&r.rullini>0&&r.pose<pose(r)/2){
+ if(zona(F)==='Camera oscura'&&(r.negativi===3||puoSviluppare(r))){
   r.develop+=dt
   if(r.develop>=DEVELOP){
+   if(r.negativi===3)return end('negativi')
    r.develop=0;r.rullini--;r.pose+=r.fast?3:5
    event('sviluppo',F,{place:zona(O),of:O.f})
   }
  }else r.develop=0
- if(r.pose===0&&r.rullini===0&&r.t-r.shotAt>.3)return end('pellicola')
+ if(r.negativi<3&&r.pose===0&&r.rullini===0&&r.t-r.shotAt>.3)return end('pellicola')
  // Whoever lingers 25 s in one place is given away to the other.
  for(const p of r.ps){
   const area=zona(p)+' '+p.f
@@ -90,7 +93,7 @@ export function view(r,u,i,now){
   if(e.kind==='sviluppo')return [mine?{kind:e.kind,n:e.n,t:e.t,place:e.place,of:e.of}:{kind:e.kind,n:e.n,t:e.t}]
   if(e.kind==='mano')return [{kind:e.kind,n:e.n,t:e.t}]
   if(e.kind==='scatto'){
-   if(mine)return [{kind:e.kind,n:e.n,t:e.t,shot:e.shot,hit:e.hit,inframe:e.inframe,d:e.d}]
+   if(mine)return [{kind:e.kind,n:e.n,t:e.t,shot:e.shot,hit:e.hit,inframe:e.inframe,grace:e.grace,d:e.d}]
    const c=eco(e,p,30,dist)
    return c?[{...c,hit:e.hit}]:[]
   }
@@ -98,5 +101,5 @@ export function view(r,u,i,now){
   const c=eco(e,p,e.kind==='step'?9:16,dist)
   return c?[c]:[]
  })
- return {ps:v.ps,near:v.near,events,them:them.role}
+ return {ps:v.ps,near:v.near,events,them:them.role,sviluppo:p.role==='foto'?r.develop:undefined}
 }

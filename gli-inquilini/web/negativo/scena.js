@@ -2,7 +2,7 @@ import {scena} from '../kit/scena.js'
 import {H,space,props,guests,looks,lights} from './mappa.js'
 // Villa Ardena: wedding hall, kitchens, garden under string lights, the couple's room, the cellar with the darkroom.
 export function villa(canvas){
- const k=scena(canvas,{fog:'0c0a10',density:.06,curves:{globalSaturation:-20,highlightsHue:40,highlightsDensity:25}})
+ const k=scena(canvas,{fog:'0c0a10',density:.043,curves:{globalSaturation:-20,highlightsHue:40,highlightsDensity:25}})
  const {B,V,C,scene,box,floor,ceiling,ramp,lit,plain,materials:M,texture,sign,figura,copia,walk,color}=k
  // Procedural grass and a black lacquer for the night garden.
  const grass=texture(256,256,(g,w,h)=>{
@@ -58,6 +58,14 @@ export function villa(canvas){
     box(x,y,z,a,h,b,'legno','7a5a40',{top:true})
     for(let i=0;i<4;i++)for(let j=0;j<Math.round(a*3);j++)box(x-a/2+.17+j*.33,y+.3+i*.5,z+(j%2?.27:-.27),.1,.1,.06,'tinta',['2a0e10','16220e','201810'][(i+j)%3])
     break
+   case 'vasca':
+    box(x,y,z,a,h-.08,b,'metallo','47454b')
+    for(const offset of [-1,1]){
+     box(x,y+h-.08,z+offset*(b-.04)/2,a,.08,.04,'metallo','978d91')
+     box(x+offset*(a-.04)/2,y+h-.08,z,.04,.08,b,'metallo','978d91')
+    }
+    box(x,y+h-.07,z,a*.58,.008,b*.72,'tinta','e6d9cd',{angle:.09})
+    break
    case 'botte':box(x,y,z,a,h,b,'legno','6a4632');break
    default:box(x,y,z,a,h,b,p.f?'legno':'metallo','8a7a68')
   }
@@ -83,7 +91,7 @@ export function villa(canvas){
   g.globalAlpha=.55;fig(w*(.78+seedShift*.04),'#3a3436',1.05);g.globalAlpha=1
  },x,y,z,.9,.7,{angle,glow:.55})
  photo(-5.86,y1+1.7,-8,-Math.PI/2,0);photo(-5.86,y1+1.7,-4,-Math.PI/2,1);photo(5.86,y1+1.7,-3,Math.PI/2,2);photo(5.86,y1+1.7,1,Math.PI/2,3)
- sign((g,w,h)=>{g.fillStyle='#120404';g.fillRect(0,0,w,h);g.fillStyle='#ff3a26';g.font='bold 38px Georgia';g.textAlign='center';g.fillText('CAMERA OSCURA',w/2,58);g.font='26px Georgia';g.fillText('non aprire',w/2,100)},8.13,2.3,-8,1.2,.5,{angle:-Math.PI/2,glow:1})
+ sign((g,w,h)=>{g.fillStyle='#120404';g.fillRect(0,0,w,h);g.fillStyle='#ff3a26';g.font='bold 38px Georgia';g.textAlign='center';g.fillText('CAMERA OSCURA',w/2,58);g.font='26px Georgia';g.fillText('SVILUPPO',w/2,90)},8.13,2.3,-8,1.2,.5,{angle:-Math.PI/2,glow:1})
  sign((g,w,h)=>{g.fillStyle='#e9e0cc';g.fillRect(0,0,w,h);g.fillStyle='#3a2a20';g.font='italic 30px Georgia';g.textAlign='center';g.fillText('Giulia & Marco',w/2,64);g.font='24px Georgia';g.fillText('Villa Ardena',w/2,108)},0,y1+2.2,-9.84,1.8,.7,{angle:Math.PI,glow:.7})
  // Guests: merged mannequins per look, drawn as instances.
  const templates=looks.map((l,i)=>{const f=figura(l,{name:'invitato'+i});f.root.position.y=-50;f.body.isVisible=false;for(const e of f.eyes)e.isVisible=false;return f})
@@ -127,7 +135,7 @@ export function villa(canvas){
    // The photographer's modelling lamp; the dead guest sees by a faint cold glow.
    k.eye(me.x,eyeY,me.z,yaw,pitch,{torchOn:true,shake})
    const ghost=playing&&role==='ospite'
-   k.torch.intensity=ghost?.9:playing?1.6:.6;k.torch.diffuse=ghost?new C(.7,.8,1):new C(1,.93,.8)
+   k.torch.intensity=ghost?.65:playing?.95:.5;k.torch.diffuse=ghost?new C(.7,.8,1):new C(1,.93,.8)
    const near=lights.filter(l=>l.f===me.f||Math.abs(l.f*H-me.y)<2.5).map(l=>({l,d:Math.hypot(l.x-me.x,l.z-me.z)})).sort((a,b)=>a.d-b.d)
    pool.forEach((p,i)=>{
     const n=near[i]

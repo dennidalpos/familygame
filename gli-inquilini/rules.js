@@ -1,20 +1,23 @@
-import {move,zone,doors,sites,contact,sight} from './web/map.js'
+import {move,zone,doors,sites,contact,sight,indizi} from './web/map.js'
+import {pausa,eco,avversario,clampInput} from './web/kit/arbitro.js'
 export function start(r){
  r.first=r.first==null?Math.random()<.5:!r.first
  const player=runner=>({runner,x:runner?-8:8,z:-2,f:runner?1:0,yaw:runner?1.57:-1.57,ramp:false,dx:0,dz:0})
- Object.assign(r,{ps:[player(r.first),player(!r.first)],stage:'play',t:-4,hits:0,safe:0,exits:[],events:[],serial:0,area:null,round:(r.round||0)+1,pause:null,result:null})
+ Object.assign(r,{ps:[player(r.first),player(!r.first)],stage:'play',t:-4,hits:0,safe:0,registro:0,exits:[],events:[],serial:0,area:null,round:(r.round||0)+1,pause:null,result:null})
 }
 export function tick(r,dt,online,now){
  if(r.stage!=='play')return
  const end=result=>{r.result=result;r.stage='end';r.pause=null}
- if(r.pause!=null&&now-r.pause>=60000)return end('cancel')
- if(!online){r.pause??=now;for(const p of r.ps)p.dx=p.dz=0;return}
- if(r.pause!=null){r.pause=null;return}
+ if(pausa(r,online,now,end))return
  r.t+=dt
  if(r.t<0)return
  const [a,b]=r.first?r.ps:[r.ps[1],r.ps[0]]
  if(r.t>= (r.fast?90:660))return end('time')
- if(!r.exits.length&&r.t>=(r.fast?45:480)){
+ if(!r.exits.length){
+  const clue=indizi[r.registro]
+  if(clue&&a.f===clue.f&&Math.hypot(a.x-clue.x,a.z-clue.z)<1.1)r.registro++
+ }
+ if(!r.exits.length&&(r.registro===2||r.t>=(r.fast?45:480))){
   const pick=s=>s[Math.floor(Math.random()*s.length)]
   const e=pick(sites)
   r.exits=[e,pick(sites.filter(s=>s.f!==e.f))]
@@ -41,46 +44,30 @@ export function tick(r,dt,online,now){
  if(r.t-r.since>=20){event('hint',a,{x:null,z:null,place:zone(a)});r.since=r.t}
 }
 
-const sounds=new WeakMap()
+const soundDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.f-b.f)*7)
+const heartbeatDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.f-b.f)*6)
 function eventsFor(r,p,hidden){
  return r.events.flatMap(e=>{
   if(e.runner===p.runner||e.kind==='hint')return [e]
   if(e.kind==='door')return []
-  // Freeze the cue at first delivery so moving cannot triangulate old sounds.
-  if(!sounds.has(e)){
-   const radius=e.kind==='slam'?16:9
-   const d=Math.hypot(e.x-p.x,e.z-p.z,(e.f-p.f)*7)
-   const angle=Math.round(Math.atan2(e.x-p.x,e.z-p.z)*4/Math.PI)*Math.PI/4
-   sounds.set(e,d>radius?null:{kind:e.kind,n:e.n,t:e.t,runner:e.runner,angle,volume:d<radius/3?.9:d<2*radius/3?.55:.2})
-  }
-  const cue=sounds.get(e)
+  const cue=eco(e,p,e.kind==='slam'?16:9,soundDistance)
   if(!cue)return []
   // The door index pins the slam to a spot: only for a door the listener can see.
   const door=doors[e.i]
-  return [e.kind==='slam'&&!hidden&&!e.concealed&&door&&sight(p,{...door,ramp:false})?{...cue,i:e.i}:cue]
+  const sound={...cue,runner:e.runner}
+  if(e.kind==='slam'&&!hidden&&!e.concealed&&door&&sight(p,{...door,ramp:false}))sound.i=e.i
+  return [sound]
  })
-}
-// The opponent's position leaves the server only while it could be on screen (plus a short grace
-// against flicker at corners); otherwise just a coarse distance for the heartbeat, within 9 m.
-function visible(r,u,i,now){
- const me=r.ps[i],j=1-i,them=r.ps[j]
- const hidden=them.runner&&r.t>=0&&r.t<r.safe
- if(hidden)return {ps:r.ps.map((p,k)=>k===j?null:p),hidden,near:null}
- if(sight(me,them))u.sight=now+400
- if(now<(u.sight??0))return {ps:r.ps,hidden,near:null}
- const d=Math.hypot(them.x-me.x,them.z-me.z,(them.f-me.f)*6)
- return {ps:r.ps.map((p,k)=>k===j?null:p),hidden,near:d<9?Math.round(d):null}
 }
 // What each player receives: the opponent only while it could be on screen, sounds without coordinates.
 export function view(r,u,i,now){
  if(r.stage!=='play'||!r.ps)return {ps:r.ps,near:null,events:[]}
- const v=visible(r,u,i,now)
- return {ps:v.ps,near:v.near,events:v.ps?eventsFor(r,v.ps[i],v.hidden):[]}
+ const hidden=r.ps[1-i].runner&&r.t>=0&&r.t<r.safe
+ return {...avversario(r,u,i,now,sight,heartbeatDistance,hidden),events:eventsFor(r,r.ps[i],hidden)}
 }
 // Fields that never leave the server.
 export const secret=['area','since','events']
 export const seconds=r=>Math.max(0,Math.ceil((r.fast?90:660)-Math.max(0,r.t)))
 export function input(r,p,m){
- if(![m.dx,m.dz,m.yaw].every(Number.isFinite))return
- p.dx=Math.max(-1,Math.min(1,m.dx));p.dz=Math.max(-1,Math.min(1,m.dz));p.yaw=m.yaw%(2*Math.PI)
+ clampInput(p,m)
 }

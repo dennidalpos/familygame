@@ -51,11 +51,11 @@ export function casa(canvas){
  sign((g,w,h)=>{g.fillStyle='#e8e0d0';g.fillRect(0,0,w,h);g.fillStyle='#8a1a1a';g.font='bold 34px Georgia';g.textAlign='center';g.fillText('MARZO',w/2,48);g.fillStyle='#333';g.font='20px Georgia';for(let i=0;i<31;i++)g.fillText(String(i+1),30+(i%7)*33,90+Math.floor(i/7)*30)},.12,1.6,7.4,.5,.6,{angle:-Math.PI/2,glow:.7})
  sign((g,w,h)=>{g.fillStyle='#101010';g.fillRect(0,0,w,h);g.fillStyle='#d03030';g.font='bold 120px monospace';g.textAlign='center';g.fillText('3:17',w/2,h/2+40)},12,1.1,9.98,.5,.25,{angle:Math.PI,res:384,glow:1.2})
  sign((g,w,h)=>{g.fillStyle='#d8d0c0';g.fillRect(0,0,w,h);g.fillStyle='#4a4038';g.fillRect(16,16,w-32,h-32);g.fillStyle='#9a8a78';g.beginPath();g.arc(w*.38,h*.45,26,0,7);g.arc(w*.64,h*.42,24,0,7);g.fill();g.fillRect(w*.26,h*.6,w*.5,h*.3)},7.5,1.7,9.98,.6,.45,{angle:Math.PI,glow:.6})
- const hall=new B.HemisphericLight('notte',new V(.3,1,.2),scene);hall.intensity=.28;hall.diffuse=color('8090b0');hall.groundColor=color('101018')
+ const hall=new B.HemisphericLight('notte',new V(.3,1,.2),scene);hall.intensity=.43;hall.diffuse=color('8090b0');hall.groundColor=color('101018')
  const lights=lamps.map(l=>k.lamp(l.x,H-.3,l.z,l.hex,5.5,.7))
  // Gesture spots: a pale shimmer where something waits to be done; what was done stays.
  const glowMat=new B.StandardMaterial('gesto',scene);glowMat.emissiveColor=new C(.75,.85,1);glowMat.alpha=.35;glowMat.disableLighting=true;glowMat.backFaceCulling=false
- const spots=gestures.map(g=>{const m=B.MeshBuilder.CreateCylinder('gesto',{height:1.8,diameter:.7,tessellation:18,cap:B.Mesh.NO_CAP},scene);m.material=glowMat;m.position.set(g.x,.9,g.z);m.isPickable=false;return m})
+ const spots=gestures.map(g=>{const m=B.MeshBuilder.CreateCylinder('gesto',{height:.035,diameter:.7,tessellation:18,cap:B.Mesh.NO_CAP},scene);m.material=glowMat;m.position.set(g.x,.025,g.z);m.isPickable=false;return m})
  const flame=new B.StandardMaterial('fiamma',scene);flame.emissiveColor=new C(.3,.5,1);flame.disableLighting=true
  const white=new B.StandardMaterial('fatto',scene);white.emissiveColor=new C(.85,.85,.8);white.disableLighting=true
  const done=gestures.map(g=>{
@@ -72,7 +72,7 @@ export function casa(canvas){
   n.setEnabled(false);return n
  })
  return {
-  render(now,me,yaw,pitch,{playing,done:did=[],silence=null,out=false,shake=0,listen=0}={}){
+  render(now,me,yaw,pitch,{playing,done:did=[],prossimo,silence=null,out=false,shake=0,listen=0}={}){
    const dt=k.pace(now)
    if(!playing){me={x:7+Math.sin(now/7000)*.8,z:5,y:0};yaw=Math.sin(now/9000)*1.2;pitch=.05}
    k.eye(me.x,1.6,me.z,yaw,pitch,{torchOn:false,shake})
@@ -81,9 +81,9 @@ export function casa(canvas){
     const room=zona(lamps[i]),hush=silence&&silence===room
     l.intensity=(out?.25:.7)*(hush?.15+.3*Math.random():1)*(1+.05*Math.sin(now/170+i))
    })
-   spots.forEach((m,i)=>{m.setEnabled(playing&&!did.includes(i));m.visibility=.4+.2*Math.sin(now/400+i)})
+   spots.forEach((m,i)=>{m.setEnabled(playing&&prossimo===i);m.visibility=.4+.2*Math.sin(now/400+i)})
    done.forEach((n,i)=>n.setEnabled(did.includes(i)))
-   if(k.pipe?.grain)k.pipe.grain.intensity=14+listen*40
+   if(k.pipe?.grain)k.pipe.grain.intensity=4+listen*7
    k.render();return dt
   }
  }

@@ -30,6 +30,7 @@ test('tre oggetti e la scaletta: vince il genitore; senza oggetti la riva non ba
  step(r,40);assert.equal(r.stage,'play');assert.ok(G.z<0)
  for(const s of things.slice(0,3)){Object.assign(G,{x:s.x,z:s.z,dx:0,dz:0});step(r)}
  assert.deepEqual(r.taken,[0,1,2])
+ Object.assign(G,{x:-18,z:-1.3,dz:0});step(r);assert.equal(r.stage,'play')
  Object.assign(G,{x:6,z:.6,dz:-1});step(r,40)
  assert.equal(r.result,'riva')
 })

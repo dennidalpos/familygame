@@ -1,28 +1,8 @@
 """Copione e voci di «La bassa marea». Usato da genera.py --gioco marea."""
 
-# La figlia: voce acuta, lontana, come chiamata dall'altra parte di una spiaggia vuota.
-# Il banditore: altoparlante della festa, banda stretta, un po' saturo, con l'eco del porto.
 VOICES = {
-    'figlia': {
-        'model': 'it_IT-paola-medium', 'rate': 22050,
-        'piper': ['--length-scale', '1.1', '--noise-scale', '0.8', '--noise-w-scale', '0.9', '--sentence-silence', '0.4'],
-        'filter': (
-            '[0:a]asetrate={r}*1.2,aresample=44100,atempo=0.86,highpass=f=200,lowpass=f=6500,'
-            'acompressor=threshold=-20dB:ratio=3[dry];'
-            '[dry]asplit=2[a][b];[b]aecho=0.8:0.7:180|390|720:0.3|0.22|0.14,lowpass=f=2400[wet];'
-            '[a][wet]amix=inputs=2:weights=0.85 0.7:normalize=0,apad=pad_dur=0.8,loudnorm=I=-17:TP=-1.5:LRA=9[out]'
-        ),
-    },
-    'banditore': {
-        'model': 'it_IT-riccardo-x_low', 'rate': 16000,
-        'piper': ['--length-scale', '1.05', '--noise-scale', '0.7', '--noise-w-scale', '0.85', '--sentence-silence', '0.35'],
-        'filter': (
-            '[0:a]aresample=44100,asetrate=44100*0.94,aresample=44100,atempo=1.064,'
-            'highpass=f=420,lowpass=f=3400,acrusher=bits=10:mix=0.25,'
-            'acompressor=threshold=-24dB:ratio=6,volume=1.4,'
-            'aecho=0.8:0.6:240|520:0.32|0.18,apad=pad_dur=0.8,loudnorm=I=-16:TP=-1.5:LRA=8[out]'
-        ),
-    },
+    'figlia': ('it_IT-paola-medium', 0.94),
+    'banditore': ('it_IT-riccardo-x_low', 1.03),
 }
 
 # Devono coincidere con houses/zones/zona() in web/marea/mappa.js (lo verifica marea.test.js).
@@ -43,10 +23,10 @@ def slug(s):
 def script():
     lines = {
         # Genitore: la figlia lo chiama dalla riva.
-        'g-inizio': ('figlia', 'Sono io. Ti hanno lasciato sul fondo, dove prima c’era il mare. Prendi tre cose dalle case dei bambini, e torna a riva prima che torni l’acqua.'),
+        'g-inizio': ('figlia', 'Sul biglietto c’è il tuo numero. Portami tre oggetti con i nomi dei bambini. Li leggerò davanti al paese.'),
         'g-conta1': ('figlia', 'Ancora due.'),
         'g-conta2': ('figlia', 'Ancora una.'),
-        'g-tre': ('figlia', 'Basta così. Adesso torna a riva. Corri verso le luci della festa, sali da una scaletta.'),
+        'g-tre': ('figlia', 'Sono alla scaletta della festa. Vedrai la mia lampada. Portami le loro cose.'),
         'g-marea': ('figlia', 'Senti? L’acqua torna. Viene dal faro. Sbrigati.'),
         'g-vicino': ('figlia', 'La lanterna. È qui vicino. Non farti vedere.'),
         'g-presa1': ('figlia', 'Ti ha preso. Ma la nebbia ti copre, per poco, e non lasci impronte. Scappa.'),
@@ -54,16 +34,16 @@ def script():
         'g-fermo': ('figlia', 'Non restare fermo. Il banditore chiama il tuo posto.'),
         'g-canale': ('figlia', 'La campana. Un canale si riempie. Giralo, o passa nell’acqua, piano.'),
         'g-ultimo': ('figlia', 'Un minuto. L’acqua è già alle caviglie.'),
-        'g-salvo': ('figlia', 'Sei a riva. Tienimi la mano. Il biglietto lo strappo io.'),
-        'g-perso': ('figlia', 'L’acqua è salita. Siediti. La tavola è apparecchiata anche per te.'),
+        'g-salvo': ('figlia', 'Mi hanno sentita tutti. Nessuno ha il coraggio di estrarre un altro numero.'),
+        'g-perso': ('figlia', 'Dalla riva non ti vedo più. Il banditore ha già ripiegato il mio biglietto.'),
         'g-chiama1': ('figlia', 'Mi hanno messo il vestito della festa. Dicono che stasera tocca a te.'),
         'g-chiama2': ('figlia', 'Le case sono ancora calde. Come se fossero usciti un attimo.'),
         'g-chiama3': ('figlia', 'Non guardare il faro. Il faro conta quelli che lo guardano.'),
         # Paese: il banditore della lotteria parla all'altoparlante.
-        'p-inizio': ('banditore', 'Il numero estratto è sceso sul fondale. Riportalo al mare. Tre colpi, prima che risalga sulla riva.'),
+        'p-inizio': ('banditore', 'Le famiglie aspettano sulla riva. Se vedono quegli oggetti, sapranno cosa abbiamo fatto.'),
         'p-impronte': ('banditore', 'Segui le impronte nella sabbia bagnata. Spariscono in fretta. Nell’acqua non restano.'),
         'p-preso': ('banditore', 'Ha preso qualcosa da una casa. I bambini non vogliono.'),
-        'p-tre': ('banditore', 'Ha tre nomi in tasca. Torna verso la riva. Aspettalo alle scalette.'),
+        'p-tre': ('banditore', 'Sua figlia lo aspetta alla scaletta con una lampada. È lì che porterà le prove.'),
         'p-marea': ('banditore', 'La marea torna. Il mare viene a riprenderselo.'),
         'p-presa1': ('banditore', 'Un colpo. La nebbia lo nasconde per qualche secondo. Ascolta l’acqua.'),
         'p-presa2': ('banditore', 'Due. Il mare ha fame.'),
@@ -71,11 +51,19 @@ def script():
         'p-passi': ('banditore', 'Corre. Senti lo sciacquio?'),
         'p-ultimo': ('banditore', 'Un minuto. Il paese guarda dalle finestre.'),
         'p-vinto': ('banditore', 'Il mare ringrazia. Sarà una buona stagione.'),
-        'p-perso': ('banditore', 'È salito sulla riva. Quest’anno il mare resterà a mani vuote. E allora verrà a prenderne due.'),
+        'p-perso': ('banditore', 'Le famiglie hanno riconosciuto gli oggetti. Chiudi il sacchetto. La festa è finita.'),
         'p-colpi': ('banditore', 'Non c’è fretta. Il fondale è grande, ma la marea è più grande.'),
     }
-    for i, (child, thing) in enumerate(HOUSES):
-        lines[f'g-cosa{i}'] = ('figlia', f'Hai preso {thing} di {child}. A casa sua lo aspettano ancora per cena.')
+    memories = [
+        "Anna. La scarpetta ha ancora la fibbia che le aggiustò suo padre.",
+        "Tobia. Sul quaderno aveva scritto la data della prossima festa.",
+        "Lia. Riconosco il nastro. Sua madre ne porta ancora uno uguale.",
+        "Nino. Con quel fischietto chiamava le barche quando rientravano.",
+        "Ester. Aveva inciso il suo nome dentro la conchiglia.",
+        "Pio. Sul suo biglietto c’è il tuo stesso numero.",
+    ]
+    for i, memory in enumerate(memories):
+        lines[f'g-cosa{i}'] = ('figlia', memory)
     for z, where in ZONES.items():
         lines[f'p-luogo-{slug(z)}'] = ('banditore', f'Attenzione. Il numero estratto si trova {where}.')
     return lines

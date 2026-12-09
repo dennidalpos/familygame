@@ -34,10 +34,15 @@ export function banners(){
 }
 // The guide banner at the top: goal, details that fold after 6 s, the × / i button.
 export function guide(b){
- $('fold').onclick=()=>b.toggle('how',6000)
+ const compact=matchMedia('(max-height: 380px), (max-width: 720px)')
+ let expanded=false,lastGoal=''
+ $('fold').onclick=()=>{if(compact.matches)expanded=!expanded;else b.toggle('how',6000)}
  $('noticeClose').onclick=()=>b.close('notice')
  return (now,overlay)=>{
-  const full=!overlay&&b.open('how',$('how').textContent,now,6000)
+  const detail=$('how').textContent
+  if(detail!==lastGoal||overlay)expanded=false
+  lastGoal=detail
+  const full=!overlay&&(compact.matches?expanded:b.open('how',detail,now,6000))
   show('how',full);$('guide').classList.toggle('folded',!full)
   const fold=$('fold');fold.textContent=full?'×':'i'
   fold.setAttribute('aria-expanded',full);fold.setAttribute('aria-label',full?'Nascondi dettagli':'Mostra dettagli')

@@ -6,6 +6,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="/guide.css">
+<link rel="stylesheet" href="partita.css">
 <canvas id="scene"></canvas><div id="shade"></div>
 <main id="menu">
 <nav class="page-actions" aria-label="Navigazione"><a class="home-link" href="/">Torna alla home</a><button type="button" class="guide-link" data-guide>Guida</button></nav>
@@ -31,7 +32,10 @@
 <div id="guide" role="status"><span id="arrow" hidden><svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 1.5 21 21l-9-5-9 5z" fill="currentColor"/></svg></span><div><strong id="goal"></strong><span id="how"></span></div><button type="button" class="fold" id="fold" aria-controls="how" aria-expanded="true" aria-label="Nascondi dettagli">×</button></div>
 <div id="pad"><div id="knob"></div><svg id="feet" viewBox="0 0 32 32" width="25" fill="currentColor"><ellipse cx="9" cy="15" rx="5" ry="8"/><circle cx="10" cy="27" r="3"/><ellipse cx="23" cy="8" rx="5" ry="8"/><circle cx="22" cy="20" r="3"/></svg></div>
 <div id="look"></div>
-<div class="hud-actions"><a class="home-link" href="/" aria-label="Torna alla home">Home</a><button id="quit" class="line" aria-label="Chiudi stanza">×</button></div>
+<details id="hudMenu">
+<summary aria-label="Opzioni di partita">Menu</summary>
+<div class="hud-options"><a class="home-link" href="/" aria-label="Torna alla home">Torna alla home</a><button id="quit" class="line">Chiudi stanza</button></div>
+</details>
 <div id="overlay"></div>
 </div>
 <div id="fx" aria-hidden="true"></div><div id="grain" aria-hidden="true"></div>

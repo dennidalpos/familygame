@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {start,tick,input,view,LEN,roles,band,quality,signal,HOLD,RING,OUTAGE} from './web/onda/regole.js'
-import {space,zona,room,rooms,gestures,spawn,props} from './web/onda/mappa.js'
+import {space,zona,room,rooms,gestures,nastri,spawn,props} from './web/onda/mappa.js'
 import {campo} from './web/kit/spazio.js'
 import {copione} from './web/voce/onda/copione.js'
-function duel(fast=false){const r={fast,first:false};start(r);r.t=0;r.next=1e9;return r}
+function duel(fast=false){const r={fast,first:false};start(r);r.t=0;r.next=1e9;r.nastro=nastri[0];return r}
 const step=(r,n=1,dt=.025)=>{for(let i=0;i<n;i++)tick(r,dt,true,10)}
 const send=(r,C,m)=>input(r,C,{dx:0,dz:0,yaw:0,...m})
 
@@ -36,10 +36,15 @@ test('gesto: fermo sul posto per 2,5 s, annunciato a entrambi',()=>{
  for(const i of [0,1]){const e=view(r,{},i,0).events.find(e=>e.kind==='gesto');assert.equal(e.room,rooms.indexOf('Cucina'))}
 })
 
-test('quattro gesti: vince la presenza',()=>{
- const r=duel(),[,P]=roles(r)
- for(const g of gestures.slice(0,4)){Object.assign(P,{x:g.x,z:g.z});step(r,Math.ceil(HOLD/.025)+2)}
- assert.equal(r.result,'gesti')
+test('ogni registrazione termina solo completando i quattro gesti in ordine',()=>{
+ for(const tape of nastri){
+  const r=duel(),[,P]=roles(r)
+  r.nastro=tape
+  const wrong=gestures[tape[1]]
+  Object.assign(P,{x:wrong.x,z:wrong.z});step(r,110);assert.deepEqual(r.done,[])
+  for(const id of tape){const g=gestures[id];Object.assign(P,{x:g.x,z:g.z});step(r,Math.ceil(HOLD/.025)+2)}
+  assert.equal(r.result,'gesti')
+ }
 })
 
 test('segnale: forte sulla stanza giusta se si muove, rumore altrove, niente durante il guasto',()=>{
@@ -54,8 +59,8 @@ test('segnale: forte sulla stanza giusta se si muove, rumore altrove, niente dur
 
 test('vista: il conduttore non riceve la posizione della presenza, la presenza non riceve la manopola',()=>{
  const r=duel(),[C,P]=roles(r),ci=r.ps.indexOf(C),pi=r.ps.indexOf(P)
- const vc=view(r,{},ci,0);assert.equal(vc.ps[pi],null);assert.ok('signal' in vc);assert.ok(!('ascolto' in vc))
- const vp=view(r,{},pi,0);assert.equal(vp.ps[ci],null);assert.ok(!('signal' in vp))
+ const vc=view(r,{},ci,0);assert.equal(vc.ps[pi],null);assert.ok('signal' in vc);assert.ok(!('ascolto' in vc));assert.ok(!('prossimo' in vc))
+ const vp=view(r,{},pi,0);assert.equal(vp.ps[ci],null);assert.ok(!('signal' in vp));assert.equal(vp.prossimo,r.nastro[0])
  C.tune=band(room(P));assert.equal(view(r,{},pi,0).ascolto,1)
 })
 

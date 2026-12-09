@@ -1,5 +1,5 @@
 import {space,zona,floors,H} from './mappa.js'
-import {LEN,pose,SHOT_RANGE,COOLDOWN} from './regole.js'
+import {LEN,puoSviluppare,SHOT_RANGE,COOLDOWN,DEVELOP} from './regole.js'
 import {campo} from '../kit/spazio.js'
 import {villa} from './scena.js'
 import {sound} from '../audio.js'
@@ -15,7 +15,7 @@ const sounds={
  hand:({tone})=>{tone(260,90,.3,1.4,0,'sine');tone(523,515,.08,1.6,.1,'sine');tone(784,775,.05,1.8,.2,'sine')}
 }
 melody.forEach((hz,i)=>{if(hz)sounds['nota'+i]=({tone})=>{tone(hz*2,hz*2,.06,1.1,0,'sine');tone(hz*4,hz*4,.018,.5,0,'sine')}})
-const {play,setTheme,stopVoice,say,whisper,tick,onVoice}=sound($('sound'),{dir:'voce/negativo/',drift:id=>id[0]==='f',sounds,themes:{festa:null},drone:[55,55.5,82.4]})
+const {play,setTheme,stopVoice,say,beginRound,tick,onVoice}=sound($('sound'),{captions:copione,dir:'voce/negativo/',sounds,themes:{festa:null},drone:[55,55.5,82.4]})
 const c=comandi()
 let render
 try{render=villa($('scene'))}
@@ -25,14 +25,14 @@ const views={
  ospite:'Lei è la sorella della sposa. Il fotografo non è mai arrivato: la macchina gliel’hanno messa in mano gli invitati, perché qualcuno doveva contarli. Ogni volta che conta, ne trova uno in più.'
 }
 const titles={foto:'Sei la fotografa',ospite:'Sei l’invitato in più'}
-let r,index,me,other,last=0,seen=0,caption='',until=0,said={},quietSince=0,shots=0,prints=[],still={x:0,z:0,at:0},danger=0,shake=0
-let ambient=20,beat=0,note=0,lastHint=null,darkroom=null,wasFrozen=false,themPrev=null
+let r,index,me,other,last=0,seen=0,caption='',until=0,said={},shots=0,still={x:0,z:0,at:0},danger=0,shake=0
+let beat=0,note=0,lastHint=null,darkroom=null,wasFrozen=false,themPrev=null
 const folds=banners(),folded=guide(folds)
 onVoice((id,seconds)=>{caption=id?'«'+copione[id]+'»':'';until=id?performance.now()+seconds*1000+400:0})
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
 function line(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
- if(say(id,priority)){said[key]=r.t;quietSince=r.t;return true}
+ if(say(id,priority)){said[key]=r.t;return true}
  return false
 }
 function quiet(){setTheme(null);stopVoice()}
@@ -47,19 +47,20 @@ function state(next,old,changed){
  if(changed){
   write('roomType',(r.fast?'Collaudo · 90 s':'Festa · 10 min')+'   /   '+r.code+(room.cleartext?' · In chiaro':''))
   if(game){
-   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;said={};quietSince=0;shots=0;prints=[];ambient=20;lastHint=null;wasFrozen=false
+   beginRound(r.code,r.round,index)
+   folds.reset();me=other=null;c.yaw=p.yaw;c.pitch=0;until=0;seen=0;said={};shots=p.shots;lastHint=null;wasFrozen=false
    $('rullino').replaceChildren();show('mirino',foto);show('scatta',foto)
    still={x:p.x,z:p.z,at:0}
   }else if(r.stage==='wait'){
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
-   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». La fotografa ha un rullino: tre foto da vicino all’invitato in più, e vince. L’invitato si muove solo quando lei non lo guarda: tre volte la mano alle spalle, o la fine della festa, e vince lui. Contenuti horror per adulti.')
+   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». La fotografa ha un rullino: tre foto ravvicinate rivelano il volto dell’intruso. Per fissarlo deve portare la pellicola in camera oscura. L’invitato si muove solo quando lei non lo guarda: tre volte la mano alle spalle, o la fine della festa, e vince lui. Contenuti horror per adulti.')
    write('more','Comandi')
    write('extra','Pollice sinistro per camminare: oltre il primo anello corri, ma fai rumore. Trascina a destra per guardarti intorno. La fotografa scatta con il pulsante bianco (sul PC: barra spaziatrice): conta solo una foto da meno di '+SHOT_RANGE+' m con l’invitato dentro il mirino. Pose finite? In cantina, nella camera oscura, si sviluppa il rullino e se ne carica uno nuovo (due volte). L’invitato sembra uno degli ospiti: quando entra nello sguardo della fotografa resta immobile. Dopo ogni foto riuscita o ogni mano presa, 6 s di tregua. Chi resta 25 s nella stessa zona viene tradito all’altro. Sul PC: WASD, Shift per correre, trascina con il mouse.')
   }else{
    const won=r.result==='negativi'?p.role==='foto':p.role==='ospite',cancel=r.result==='cancel'
    write('roomTitle',cancel?'Festa annullata':won?'Hai vinto':'Hai perso')
-   const reason={negativi:'Terzo negativo. Vince la fotografa.',mani:'Terza mano presa. Vince l’invitato in più.',time:'La festa è finita. Vince l’invitato in più.',pellicola:'Pellicola finita. Vince l’invitato in più.'}[r.result]
-   const final=foto?(r.result==='negativi'?'Sviluppi l’ultimo rullino all’alba. In tutte le foto la festa è al completo, nessuno di troppo. Solo in una, in fondo al salone, c’è una macchia chiara a forma di mano.':'Il fotografo vero arriva alle due e scatta la foto di gruppo. Quando la sviluppa, tu non ci sei. C’è qualcuno che ti assomiglia, e tiene per mano tua sorella.'):
+   const reason={negativi:'Il volto è fissato sulla carta.',mani:'Terza mano presa. Vince l’invitato in più.',time:'La festa è finita. Vince l’invitato in più.',pellicola:'Pellicola finita. Vince l’invitato in più.'}[r.result]
+   const final=foto?(r.result==='negativi'?'Alla luce rossa della cantina riconosci il tuo anello, il tuo vestito, infine il volto di tua sorella accanto al tuo. In tutte le foto la festa è al completo, nessuno di troppo. Solo in una, in fondo al salone, c’è una macchia chiara a forma di mano.':'Il fotografo vero arriva alle due e scatta la foto di gruppo. Quando la sviluppa, tu non ci sei. C’è qualcuno che ti assomiglia, e tiene per mano tua sorella.'):
     (r.result==='negativi'?'Il flash ti ha fissato sulla carta. Adesso sei una macchia in fondo al salone, in un album che nessuno sfoglierà.':'Lei sorride nella foto di gruppo, mano nella mano con te. Nell’album, al suo posto, c’è soltanto una sedia vuota.')
    write('story',cancel?'Un giocatore è rimasto assente per 60 secondi. Nessun vincitore.':reason+' '+final)
    write('more','Altra prospettiva');write('extra',views[p.role])
@@ -74,7 +75,8 @@ function state(next,old,changed){
  const continuous=!changed&&old&&!old.wait&&r.t-old.t<.75
  if(continuous&&r.negativi>old.negativi){
   shake=1;play('hit')
-  if(r.negativi<3)line((foto?'f-negativo':'o-negativo')+r.negativi,4,'neg'+r.negativi)
+  if(r.negativi===3)line(foto?'f-provino':'o-provino',4)
+  else line((foto?'f-negativo':'o-negativo')+r.negativi,4,'neg'+r.negativi)
   if(!foto)fx('flash')
  }
  if(continuous&&r.mani>old.mani){
@@ -94,7 +96,7 @@ function state(next,old,changed){
   }
   if(e.kind==='mano')continue
   if(e.kind==='scatto'){
-   if(foto){annotate(e);if(!e.hit)line(e.inframe?'f-vicino-foto':'f-mancato',2,'esito',12)}
+   if(foto){annotate(e);if(!e.hit&&!e.grace)line(e.inframe?'f-vicino-foto':'f-mancato',2,'esito',12)}
    else{play('flash',e.angle-c.yaw,e.volume);cue(e.angle-c.yaw);fx('bianco');line('o-lampo',2,'lampo',25)}
    continue
   }
@@ -105,9 +107,9 @@ function state(next,old,changed){
  }
 }
 function director(old,p,foto){
- if(!said.start)line(foto?'f-inizio':'o-inizio',2,'start')
+ if(r.t<6&&!said.start)line(foto?'f-inizio':'o-inizio',2,'start')
  if(!r.fast&&LEN(r)-r.t<=60)line(foto?'f-ultimo':'o-ultimo',3,'ultimo')
- if(r.pose<=3&&r.rullini>0)line(foto?'f-pellicola':'o-pellicola',2,'pellicola',90)
+ if(r.negativi<3&&r.pose<=3&&r.rullini>0)line(foto?'f-pellicola':'o-pellicola',2,'pellicola',90)
  const q=r.ps[1-index],d=q?Math.hypot(q.x-p.x,q.z-p.z,(q.f-p.f)*6):r.near
  if(d!=null&&d<6&&r.t>=r.safe)line(foto?'f-vicino':'o-vicina',2,'vicino',25)
  if(!foto&&p.frozen&&!wasFrozen)line('o-guardato',2,'guardato',30)
@@ -115,13 +117,11 @@ function director(old,p,foto){
  // Standing still for long is a bad idea for the photographer.
  if(Math.hypot(p.x-still.x,p.z-still.z)>1.5)still={x:p.x,z:p.z,at:r.t}
  if(foto&&r.t-still.at>18)line('f-fermo',2,'fermo',45)
- if(r.t-quietSince>38&&r.t>20)line((foto?'f-chiama':'o-chiama')+(1+Math.floor(Math.random()*(foto?3:2))),1,'chiama',40)
- if(r.t>=ambient){ambient=r.t+20+Math.random()*20;whisper(undefined,.25)}
 }
 // The shutter: a print of what the camera saw, marked when the PC says what it caught.
 function shoot(){
  const p=mine()
- if(!p||p.role!=='foto'||r.pose<=0||r.t<0||performance.now()-(shoot.at??0)<COOLDOWN*1000)return
+ if(!p||p.role!=='foto'||r.negativi===3||r.pose<=0||r.t<0||performance.now()-(shoot.at??0)<COOLDOWN*1000)return
  shoot.at=performance.now();shots++
  play('shutter');fx('bianco');render.flash(me.x,me.y,me.z)
  const fig=document.createElement('figure'),img=new Image(),cap=document.createElement('figcaption')
@@ -135,7 +135,7 @@ function annotate(e){
  const fig=$('rullino').querySelector('[data-shot="'+e.shot+'"]')
  if(!fig)return
  fig.className=e.hit?'preso':e.inframe?'lontano':''
- fig.querySelector('figcaption').textContent=e.hit?'Preso':e.inframe?'Troppo lontano · '+e.d+' m':'Nessuno di troppo'
+ fig.querySelector('figcaption').textContent=e.hit?'Preso':e.grace?'In tregua':e.inframe?'Troppo lontano · '+e.d+' m':'Nessuno di troppo'
 }
 $('scatta').onclick=shoot
 addEventListener('keydown',e=>{if(e.code==='Space'&&r?.stage==='play'){e.preventDefault();shoot()}})
@@ -154,22 +154,27 @@ function smooth(prev,p,dt,predict){
 // The compass leads the photographer to the darkroom when the roll runs low.
 function compass(p){
  const foto=p.role==='foto'
- const low=foto&&r.pose<=Math.floor(pose(r)/2)&&r.rullini>0
+ const finale=r.negativi===3
+ const low=foto&&(finale||puoSviluppare(r))
  $('guide').classList.toggle('open',low)
  if(foto){
-  write('goal',low?'Camera oscura':'Trova l’invitato di troppo · '+r.pose+' pose')
-  write('how',low?'Scendi in cantina e resta 4 s nella camera oscura: rullino nuovo.':'Inquadralo da meno di '+SHOT_RANGE+' m e scatta. Quando lo guardi resta immobile.')
+  if(!low)write('goal','Trova l’invitato · '+r.pose+' pose')
+  write('how',finale?'Resta quattro secondi nella camera oscura per fissare il volto.':low?'Scendi in cantina e resta 4 s nella camera oscura: rullino nuovo.':'Inquadralo da meno di '+SHOT_RANGE+' m e scatta. Quando lo guardi resta immobile.')
  }else{
-  write('goal',p.frozen?'Ti guarda: sei una statua':'Prendile la mano alle spalle')
+  write('goal',finale?'Ferma lo sviluppo':p.frozen?'Ti guarda: sei una statua':'Prendile la mano alle spalle')
   write('how',p.frozen?'Aspetta che si volti. Ogni foto da vicino ti brucia.':'Muoviti solo quando non ti guarda. Correre fa rumore, i lampi dicono dov’è.')
  }
  if(!low){$('arrow').hidden=true;return}
- darkroom??=campo(space,[{f:0,x:4,z:-7.5}])
+ if(r.sviluppo>0){
+  write('goal','Sviluppo · '+Math.max(1,Math.ceil(DEVELOP-r.sviluppo))+' s')
+  $('arrow').hidden=true;return
+ }
+ darkroom??=campo(space,[{f:0,x:4,z:-7.5}],{step:.5})
  const g=darkroom(me)
- if(!g){$('arrow').hidden=true;return}
+ if(!g){write('goal',finale?'Sviluppa il volto in cantina':'Camera oscura');$('arrow').hidden=true;return}
  const a=Math.atan2(g.target.x-me.x,g.target.z-me.z)-c.yaw
  $('arrow').hidden=false;$('arrow').style.transform='rotate('+Math.atan2(Math.sin(a),Math.cos(a))+'rad)'
- write('goal','Camera oscura · '+g.meters+' m'+(g.floorChange===false?' · scendi dallo scalone':''))
+ write('goal',(finale?'Sviluppa il volto':'Camera oscura')+' · '+g.meters+' m'+(g.floorChange===false?' · scendi dallo scalone':''))
 }
 function frame(now){
  const dt=(now-last)/1000;last=now
@@ -179,7 +184,7 @@ function frame(now){
  if(game){
   const p=r.ps[index],q=r.ps[1-index],foto=p.role==='foto'
   const lost=room.lost(now)
-  const brief=titles[p.role]+'\n'+(foto?'Fotografa tre volte, da vicino, l’invitato di troppo.\nQuando lo guardi non può muoversi.':'Prendile la mano tre volte, alle spalle.\nQuando ti guarda sei una statua.')
+  const brief=titles[p.role]+'\n'+(foto?'Fotografa tre volte l’intruso. Sviluppa la prova in cantina.\nQuando lo guardi non può muoversi.':'Prendile la mano tre volte, alle spalle.\nQuando ti guarda sei una statua.')
   const overlay=!land()?'Ruota il telefono in orizzontale':lost?'Connessione persa · Riconnessione…':r.wait?'Partita in pausa · '+r.wait+' s\nIn attesa dell’altro giocatore':r.t<0?brief+'\n'+Math.ceil(-r.t):''
   if(lost||!land())setTheme(null)
   show('overlay',!!overlay);write('overlay',overlay)
@@ -188,11 +193,11 @@ function frame(now){
   frozen=!foto&&p.frozen&&!overlay
   document.body.classList.toggle('guardato',frozen)
   write('place',zona(p)+' · '+floors[p.f])
-  write('clock',(r.fast?'Test · ':'')+'Festa '+time(LEN(r)-Math.max(0,r.t)))
+  write('clock','Festa '+time(LEN(r)-Math.max(0,r.t)))
   const dots=n=>'●'.repeat(n)+'○'.repeat(3-n)
   write('hits',foto?'Negativi '+dots(r.negativi)+' · Mani '+dots(r.mani):'Mani '+dots(r.mani)+' · Negativi '+dots(r.negativi))
   write('pose',String(r.pose))
-  $('scatta').disabled=r.pose<=0||r.t<0
+  $('scatta').disabled=r.negativi===3||r.pose<=0||r.t<0
   const safe=r.safe>r.t&&r.t>=0
   const hint=lastHint&&r.t-lastHint.t<8?lastHint:null
   const notice=safe?(foto?'Tregua · ':'Sovraesposto: scappa · ')+Math.ceil(r.safe-r.t)+' s':

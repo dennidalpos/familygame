@@ -107,19 +107,29 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
   const M=B.MeshBuilder
   if(dress)add(M.CreateCylinder('abito',{height:1.05,diameterTop:.34,diameterBottom:.86,tessellation:14},scene),cloth,0,.52,0)
   else for(const k of [-1,1]){const l=add(M.CreateCapsule('gamba',{height:.9,radius:.075,tessellation:8},scene),trousers,k*.1,.45,0);limbs.push({m:l,k:-k,arm:false})}
-  add(M.CreateCapsule('busto',{height:.72,radius:.19,tessellation:10},scene),cloth,0,1.22,0)
-  add(M.CreateSphere('testa',{diameter:.25,segments:10},scene),skin,0,1.7,0)
-  add(M.CreateSphere('capelli',{diameterX:.27,diameterY:.2,diameterZ:.27,segments:8,slice:.55},scene),hair,0,1.72,-.015)
+  const torso=add(M.CreateCapsule('busto',{height:.65,radius:.19,tessellation:12},scene),cloth,0,1.22,0)
+  torso.scaling.set(1.13,1,.75)
+  add(M.CreateCylinder('collo',{height:.12,diameter:.12,tessellation:10},scene),skin,0,1.55,0)
+  add(M.CreateSphere('testa',{diameterX:.235,diameterY:.29,diameterZ:.225,segments:12},scene),skin,0,1.71,0)
+  add(M.CreateSphere('capelli',{diameterX:.25,diameterY:.24,diameterZ:.24,segments:12,slice:.62},scene),hair,0,1.74,-.012)
+  add(M.CreateSphere('naso',{diameterX:.037,diameterY:.061,diameterZ:.045,segments:6},scene),skin,0,1.7,.109)
+  for(const side of [-1,1]){
+   const lapel=add(M.CreateBox('colletto',{width:.053,height:.16,depth:.016},scene),dress?'c3aea3':'d8cbb7',side*.045,1.445,.1)
+   lapel.rotation.z=-side*.43
+  }
   if(veil)add(M.CreateCylinder('velo',{height:1.2,diameterTop:.2,diameterBottom:.62,tessellation:12},scene),'e9e4da',0,1.2,-.08)
   if(hat)add(M.CreateCylinder('cappello',{height:.12,diameter:.36,tessellation:12},scene),hat,0,1.83,0)
   for(const k of [-1,1]){
-   const a=add(M.CreateCapsule('braccio',{height:.7,radius:.055,tessellation:8},scene),cloth,k*.25,1.2,0)
+   const a=add(M.CreateCapsule('braccio',{height:.64,radius:.063,tessellation:8},scene),cloth,k*.205,1.21,.005)
+   a.rotation.z=k*.095
+   const hand=add(M.CreateSphere('mano',{diameterX:.077,diameterY:.125,diameterZ:.084,segments:8},scene),skin,k*.236,.87,.018)
+   if(animated)hand.setParent(a)
    limbs.push({m:a,k,arm:true})
   }
   const eyes=[-1,1].map(k=>{const e=M.CreateSphere('occhio',{diameter:.024,segments:4},scene);e.material=eyeMat;e.position.set(k*.045,1.71,.115);e.parent=root;e.isPickable=false;return e})
   let body
   if(animated){
-   for(const p of parts)p.parent=root
+   for(const p of parts)if(!p.parent)p.parent=root
    // Pivot limbs at shoulder / hip.
    for(const l of limbs){l.m.setPivotPoint(new V(0,.33,0));l.m.position.y+=0}
   }else{
@@ -140,7 +150,8 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
   for(const {m,k,arm} of fig.limbs)m.rotation.x=k*Math.sin(fig.phase)*(arm?.4:.55)*Math.min(1,speed)
  }
  // Lights.
- const torch=new B.SpotLight('torcia',V.Zero(),new V(0,0,1),1.1,1.6,scene)
+ const torch=new B.SpotLight('torcia',V.Zero(),new V(0,0,1),1.65,7,scene)
+ torch.innerAngle=.35
  torch.range=18;torch.intensity=2.2;torch.diffuse=new C(1,.93,.8);torch.specular=new C(.3,.28,.25)
  const lamp=(x,y,z,hex='ffc88a',range=8,intensity=1)=>{const l=new B.PointLight('lampada',new V(x,y,z),scene);l.diffuse=color(hex);l.specular=color(hex).scale(.2);l.range=range;l.intensity=intensity;return l}
  // Post-processing.
@@ -148,11 +159,11 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
  try{
   pipe=new B.DefaultRenderingPipeline('horror',false,scene,[cam])
   pipe.samples=1;pipe.fxaaEnabled=false
-  pipe.bloomEnabled=true;pipe.bloomThreshold=.6;pipe.bloomWeight=.5;pipe.bloomKernel=32;pipe.bloomScale=.5
-  pipe.grainEnabled=true;pipe.grain.intensity=14;pipe.grain.animated=true
+  pipe.bloomEnabled=true;pipe.bloomThreshold=.6;pipe.bloomWeight=.24;pipe.bloomKernel=32;pipe.bloomScale=.5
+  pipe.grainEnabled=true;pipe.grain.intensity=4;pipe.grain.animated=true
   pipe.imageProcessingEnabled=true
   const ip=pipe.imageProcessing
-  ip.contrast=1.2;ip.exposure=1.2;ip.vignetteEnabled=true;ip.vignetteWeight=2;ip.vignetteStretch=.3
+  ip.contrast=1.08;ip.exposure=1.28;ip.vignetteEnabled=true;ip.vignetteWeight=.85;ip.vignetteStretch=.3
   ip.vignetteColor=new B.Color4(0,0,0,0);ip.vignetteCameraFov=cam.fov
   ip.colorCurvesEnabled=true
   const cc=new B.ColorCurves()

@@ -40,7 +40,7 @@ export function routesTo(exits){
  graph??=buildGraph()
  const field=new Map(),queue=[]
  for(const exit of exits){
-  const door=graph.get(key(exit.x,exit.z<0?-3:11,exit.f))
+  const door=graph.get(key(exit.x,exit.id==null?exit.z:exit.z<0?-3:11,exit.f))
   field.set(door,{exit,next:null,meters:1});queue.push(door)
  }
  for(let i=0;i<queue.length;i++){

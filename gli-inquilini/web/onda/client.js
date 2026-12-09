@@ -20,7 +20,7 @@ const sounds={
  gesto:({tone})=>{tone(660,655,.12,1.4);tone(990,985,.06,1.8,.12)},
  risposta:({tone})=>{tone(1200,1200,.08,.12,0,'square')}
 }
-const {play,setTheme,stopVoice,say,tick,onVoice}=sound($('sound'),{dir:'voce/onda/',drift:id=>id[0]==='p',sounds,themes:{notte:null},drone:[43.6,44,65.4]})
+const {play,setTheme,stopVoice,say,beginRound,tick,onVoice}=sound($('sound'),{captions:copione,dir:'voce/onda/',sounds,themes:{notte:null},drone:[43.6,44,65.4]})
 const c=comandi()
 let render
 try{render=casa($('scene'))}
@@ -30,13 +30,13 @@ const views={
  presenza:'Quella notte avevi chiamato la radio per dire una cosa sola. Nessuno rispose. Hai imparato la casa a memoria, gesto per gesto, aspettando che la linea tornasse attiva e che chi conduce, finalmente, ascoltasse.'
 }
 const titles={conduttore:'Conduci la diretta',presenza:'Sei la presenza'}
-let r,index,me,last=0,seen=0,caption='',until=0,said={},quietSince=0,shake=0,route=null,routeKey=null
-let threatened=false,tune=band(3),target=3,silences=0,answers=0,line=0,trace=[],nextStatic=0,nextRing=0,wasOut=false,ambient=30
+let r,index,me,last=0,seen=0,caption='',until=0,said={},shake=0,route=null,routeKey=null
+let threatened=false,tune=band(3),target=3,silences=0,answers=0,line=0,trace=[],nextStatic=0,nextRing=0,wasOut=false
 const folds=banners(),folded=guide(folds)
 onVoice((id,seconds)=>{caption=id?'«'+copione[id]+'»':'';until=id?performance.now()+seconds*1000+400:0})
 function say1(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
- if(say(id,priority)){said[key]=r.t;quietSince=r.t;return true}
+ if(say(id,priority)){said[key]=r.t;return true}
  return false
 }
 function quiet(){setTheme(null);stopVoice()}
@@ -77,19 +77,20 @@ function state(next,old,changed){
   write('roomType',(r.fast?'Collaudo · 90 s':'Diretta · 10 min')+'   /   '+r.code+(room.cleartext?' · In chiaro':''))
   document.body.classList.toggle('regia',game&&conductor)
   if(game){
-   folds.reset();me=null;c.yaw=p.yaw??0;c.pitch=0;until=0;seen=0;said={};quietSince=0;routeKey=null;trace=[];wasOut=false;ambient=30
+   beginRound(r.code,r.round,index)
+   folds.reset();me=null;c.yaw=p.yaw??0;c.pitch=0;until=0;seen=0;said={};routeKey=null;trace=[];wasOut=false
    tune=conductor?p.tune:tune;target=3;silences=p.silences??0;answers=p.answers??0;line=0;$('tune').value=tune
    show('regia',conductor);$('fatti').replaceChildren()
   }else if(r.stage==='wait'){
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
-   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Chi conduce resta in studio: gira la manopola sulle stanze di casa, risponde alle linee e manda in onda il silenzio. La presenza cammina in quella casa e ripete i gesti che la voce al telefono racconta. Quattro gesti vincono; tre silenzi a segno, o l’alba, li fermano. Contenuti horror per adulti.')
+   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Chi conduce resta in studio: gira la manopola sulle stanze di casa, risponde alle linee e manda in onda il silenzio. La presenza sente il prossimo gesto registrato undici anni fa. Ripetendo quattro gesti in ordine si riprende la casa. Chi conduce sente soltanto ciò che è già accaduto: deve localizzarla prima che il nastro finisca. Contenuti horror per adulti.')
    write('more','Comandi')
    write('extra','Presenza: pollice sinistro per camminare, oltre il primo anello corri; trascina a destra per guardarti intorno. Resta 2,5 s sul punto che luccica per compiere il gesto. Le tacche in alto a destra dicono quanto la radio è sintonizzata sulla tua stanza: chi si muove fa salire l’ago. Conduzione: tocca una stanza nella pianta e affina con la manopola; l’ago sale se lì qualcosa si muove. «Silenzio in onda» colpisce la stanza scelta dopo un attimo. Rispondi alle linee che squillano: ogni risposta dà un silenzio (massimo 3); se le lasci squillare il segnale salta per 10 s. Sul PC: frecce per la manopola, 1-3 per le linee, Spazio per il silenzio.')
   }else{
    const won=r.result==='gesti'?!conductor:conductor,cancel=r.result==='cancel'
    write('roomTitle',cancel?'Notte annullata':won?'Hai vinto':'Hai perso')
    const reason={gesti:'Quattro gesti compiuti. Vince la presenza.',silenzi:'Tre silenzi a segno. Vince la diretta.',alba:'È l’alba. Vince la diretta.'}[r.result]
-   const final=conductor?(r.result==='gesti'?'Rientri alle cinque. La tavola è apparecchiata per due, il gas è acceso sotto la caffettiera, la camicia è stesa. Dal letto, dalla tua parte, una voce ti dice bentornato. È la tua.':'Torni a casa all’alba. È tutto in ordine. Solo, sul tavolo, ci sono due tazze, e una è ancora calda.'):
+   const final=conductor?(r.result==='gesti'?'Il nastro si ferma sul rumore '+(r.done.at(-1)===4?'della serratura':'del letto in camera')+'. Quando rientri dallo studio la tua chiave gira a vuoto. Da dentro, la tua voce ti chiede chi sei.':'Torni a casa all’alba. È tutto in ordine. Solo, sul tavolo, ci sono due tazze, e una è ancora calda.'):
     (r.result==='gesti'?'Hai rifatto tutto, come quella sera. Adesso la casa ti riconosce. Quando la chiave gira nella porta, sei già a tavola, e il posto di fronte è apparecchiato.':'Il silenzio ti rimanda nel filo del telefono. Aspetterai la prossima notte, alle 3:17, che qualcuno lasci di nuovo squillare la linea.')
    write('story',cancel?'Un giocatore è rimasto assente per 60 secondi. Nessun vincitore.':reason+' '+final)
    write('more','Altra prospettiva');write('extra',views[p.role])
@@ -112,7 +113,6 @@ function state(next,old,changed){
   switch(e.kind){
    case 'gesto':play('gesto');shake=conductor?0:.4
     if(conductor){say1('c-gesto-'+e.id,3);if(r.done.length===NEED-1)say1('c-quattro',2)}
-    else{say1('p-gesto',3,'gesto'+e.id);say1('p-conta'+Math.min(3,r.done.length),2,'conta'+r.done.length)}
     break
    case 'chiamata':nextRing=0;if(conductor)say1('c-linea'+e.line,3,'linea'+e.n);break
    case 'risposta':if(conductor)say1('c-risposta'+e.line,3,'risposta'+e.n);break
@@ -128,18 +128,18 @@ function names(){
  $('fatti').replaceChildren(...r.done.map(id=>{const s=document.createElement('span');s.textContent=gestures[id].room;return s}))
 }
 function director(p,conductor){
- if(!said.start)say1(conductor?'c-inizio':'p-inizio',2,'start')
+ if(r.t<6&&!said.start)say1(conductor?'c-inizio':'p-inizio',2,'start')
  if(conductor){
-  if(r.t>6)say1('c-chiama',2,'chiama')
+  if(r.t>6&&r.t<12)say1('c-chiama',2,'chiama')
   const out=r.t<r.out
   if(wasOut&&!out)say1('c-segnale',2,'segnale'+Math.round(r.t))
   wasOut=out
   return
  }
  if(r.ascolto>=.7)say1('p-ascolta',2,'ascolta',25)
- const left=gestures.filter(g=>!r.done.includes(g.id))
- if(r.t>14&&left.length){const g=left[Math.floor(r.t/40)%left.length];say1('p-cosa-'+g.id,1,'cosa',40)}
- if(r.t-quietSince>40&&r.t>25)say1('p-chiama'+(1+Math.floor(Math.random()*2)),1,'chiama',50)
+ const next=r.prossimo
+ if(next!=null&&(r.done.length>0||r.t>8))say1('p-cosa-'+next,3,'ordine'+next)
+
 }
 function smooth(prev,p,dt,predict){
  if(!p)return null
@@ -148,15 +148,15 @@ function smooth(prev,p,dt,predict){
  if(prev)for(const k of ['x','z'])target[k]=prev[k]+(target[k]-prev[k])*(1-Math.exp(-dt*(predict?26:16)))
  return target
 }
-// The presence's compass: the nearest gesture still to do.
+// Guide the presence to the next sound on this recording.
 function compass(){
- const key=r.done.join()
- if(key!==routeKey){routeKey=key;route=campo(space,gestures.filter(g=>!r.done.includes(g.id)))}
+ const key=r.prossimo
+ if(key!==routeKey){routeKey=key;route=campo(space,[gestures[r.prossimo]])}
  const g=route({...me,f:0,ramp:null})
  if(!g){$('arrow').hidden=true;return}
  const a=Math.atan2(g.target.x-me.x,g.target.z-me.z)-c.yaw
  $('arrow').hidden=g.meters<1.5;$('arrow').style.transform='rotate('+Math.atan2(Math.sin(a),Math.cos(a))+'rad)'
- write('goal',g.goal.what+' · '+g.meters+' m')
+ write('goal',(r.done.length+1)+'/4 · '+g.goal.what+' · '+g.meters+' m')
  write('how',g.meters<1.5?'Resta qui: il gesto si compie da solo in pochi secondi.':'Segui la freccia. Il punto da raggiungere luccica appena.')
 }
 function drawTrace(){
@@ -197,7 +197,7 @@ function frame(now){
   if(lost||!land())setTheme(null)
   show('overlay',!!overlay);write('overlay',overlay)
   if(overlay)c.stop()
-  write('clock',(r.fast?'Test · ':'')+'Alba tra '+time(LEN(r)-Math.max(0,r.t)))
+  write('clock','Alba '+time(LEN(r)-Math.max(0,r.t)))
   write('hits','Silenzi '+'●'.repeat(r.hits)+'○'.repeat(HITS-r.hits)+' · Gesti '+r.done.length+'/'+NEED)
   const out=r.t<r.out&&r.t>=0
   if(conductor){
@@ -226,7 +226,7 @@ function frame(now){
  }
  if(game&&!me)return requestAnimationFrame(frame)
  const p=game?r.ps[index]:null
- render.render(now,me,c.yaw,c.pitch,{playing:game&&!!me,done:r?.done??[],silence:p&&r.pend?rooms[r.pend.room]:null,out:game&&r.t<r.out,shake,listen:game?r.ascolto??0:0})
+ render.render(now,me,c.yaw,c.pitch,{playing:game&&!!me,done:r?.done??[],prossimo:r?.prossimo,silence:p&&r.pend?rooms[r.pend.room]:null,out:game&&r.t<r.out,shake,listen:game?r.ascolto??0:0})
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

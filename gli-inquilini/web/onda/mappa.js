@@ -44,4 +44,6 @@ export const gestures=[
  {id:5,room:'Balcone',x:11.6,z:1.4,what:'Stendi la sua camicia'}
 ].map(g=>({...g,f:0}))
 export const spawn={presenza:{f:0,x:7,z:5,yaw:0}}
+// Recordings of three evenings in the same flat. Each carries its own sequence of sounds.
+export const nastri=[[0,1,4,2],[4,5,1,2],[3,5,1,4]]
 export const lamps=[{x:2.5,z:8,hex:'ffd8a0'},{x:7.5,z:8,hex:'ffcf90'},{x:12,z:8,hex:'ffc0a0'},{x:7,z:5,hex:'e0e8ff'},{x:2,z:2,hex:'d0f0ff'},{x:6.5,z:2,hex:'ffd8a0'},{x:11.5,z:2,hex:'a0b8ff'}]

@@ -6,15 +6,24 @@ import {giochi} from './giochi.js'
 // payload() returns what the player sends while a match runs (movement and actions).
 export function stanza(game,hooks){
  const s={ws:null,token:null,index:0,r:null,lastNet:0}
+ const menu=$('hudMenu'),sound=$('sound')
+ function gameMenu(playing){
+  menu.open=false
+  if(playing)menu.querySelector('.hud-options').prepend(sound)
+  else document.body.append(sound)
+ }
+ document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false})
+ menu.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}})
  let retry
  const cleartext=location.protocol==='http:'
  s.cleartext=cleartext
  write('status',cleartext?'Connessione in chiaro · Usa solo un Wi-Fi fidato':'Due persone · Stesso Wi-Fi · Cuffie facoltative')
  s.send=m=>{if(s.ws?.readyState===1)s.ws.send(JSON.stringify(m))}
- function reset(msg){
+ function reset(msg,keepSavedRoom=false){
+  gameMenu(false)
   hooks.quiet()
   clearTimeout(retry);const old=s.ws;s.ws=null;old?.close()
-  if(s.token&&localStorage.room===JSON.stringify(s.token))localStorage.removeItem('room')
+  if(!keepSavedRoom&&s.token&&localStorage.room===JSON.stringify(s.token))localStorage.removeItem('room')
   show('resume',!!localStorage.room)
   s.token=s.r=null;sessionStorage.removeItem('room')
   show('home',true);show('room',false);show('hud',false);show('menu',true);write('status',msg);hooks.stop()
@@ -42,7 +51,8 @@ export function stanza(game,hooks){
   ws.onclose=e=>{
    if(s.ws!==ws)return
    s.ws=null;hooks.stop();hooks.quiet()
-   if(!s.token||e.code===4000)return reset(e.code===4000?'Stanza chiusa o aperta in un’altra scheda.':'PC non raggiungibile. Riprova.')
+   if(e.code===4000&&e.reason==='replaced')return reset('Stanza aperta in un’altra scheda.',true)
+   if(!s.token||e.code===4000)return reset(e.code===4000?'Stanza chiusa.':'PC non raggiungibile. Riprova.')
    write('status','Connessione persa. Riprovo…')
    retry=setTimeout(()=>connect(s.token),750)
   }
@@ -60,6 +70,7 @@ export function stanza(game,hooks){
   const game=r.stage==='play'
   const changed=old?.stage!==r.stage||r.round!==old?.round
   if(changed){
+   gameMenu(game)
    hooks.quiet();hooks.stop()
    show('extra',false);show('menu',!game);show('hud',game)
    if(game)document.querySelector('.quick-guide[open]')?.close()

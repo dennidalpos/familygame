@@ -6,7 +6,7 @@ export function world(canvas){
  const scene=new B.Scene(engine)
  const FOG=new C(.018,.026,.032)
  scene.clearColor=new B.Color4(FOG.r,FOG.g,FOG.b,1)
- scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.078;scene.fogColor=FOG
+ scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.052;scene.fogColor=FOG
  scene.ambientColor=C.Black()
  const cam=new B.FreeCamera('eyes',V.Zero(),scene)
  cam.minZ=.055;cam.maxZ=60;cam.fov=1.18
@@ -123,7 +123,7 @@ export function world(canvas){
    b.pos.push(x,y+base,z);b.uv.push(i*a/nx,j*l/ny)
    let pool=0
    if(!local&&!glow)lights.forEach(([X,Z],n)=>{if(alive(f,n))pool=Math.max(pool,1/(1+((x-X)**2+(z-Z)**2)*.3+(y-2.6)**2*.12))})
-   const light=local?.72:.27+1.1*pool
+   const light=local?.78:.4+1.05*pool
    const kk=glow?1.45:shade*light*(y<.25&&shade<1?.6:1)
    // Warm sodium near live bulbs, drowned cyan everywhere else.
    const w=local||glow?.5:Math.min(1,pool*1.4)
@@ -414,6 +414,7 @@ export function world(canvas){
    }
    for(let i=0;i<5;i++)box(o.x,2.38-rand()*.2,o.z+(rand()-.5)*1.6,.2,.1+rand()*.25,.12+rand()*.1,'9a8a76',false,'vecchio')
   }
+  if(f===0)label(-10,2.7,-.125,'PORTINERIA')
   if(f===1)label(-10,2.86,-.125,'INT.  7')
   if(!f)for(let i=0;i<12;i++){
    const x=1.8+i%4*.58,y=.86+Math.floor(i/4)*.36
@@ -465,7 +466,9 @@ export function world(canvas){
      }
      p(-a*.28,.865,0,.14,.01,.1,'5a2a1a')
     }else{
-     p(-.5,.86,0,.5,.06,.36,'6a5a3a');p(.6,.95,-.2,.06,.3,.06,brass,'metallo');p(.6,1.1,-.2,.22,.12,.22,'3a3020','metallo')
+     p(-.5,.86,0,.56,.05,.38,'573a26');
+     for(const side of [-1,1]){p(-.5+side*.13,.894,0,.25,.02,.34,'eee2bb');for(let i=0;i<5;i++)p(-.5+side*.13,.907,-.1+i*.047,.18,.002,.006,'645a4a')}
+     p(.6,.95,-.2,.06,.3,.06,brass,'metallo');p(.6,1.1,-.2,.22,.12,.22,'3a3020','metallo')
      p(0,.45,b*.75,.44,.05,.44,wood,'legno');p(0,.72,b*.95,.44,.55,.05,wood,'legno')
     }
    }else if(kind==='tv'){
@@ -774,16 +777,16 @@ export function world(canvas){
  try{
   pipe=new B.DefaultRenderingPipeline('horror',false,scene,[cam])
   pipe.samples=1;pipe.fxaaEnabled=false
-  pipe.bloomEnabled=true;pipe.bloomThreshold=.55;pipe.bloomWeight=.6;pipe.bloomKernel=40;pipe.bloomScale=.5
-  pipe.grainEnabled=true;pipe.grain.intensity=16;pipe.grain.animated=true
+  pipe.bloomEnabled=true;pipe.bloomThreshold=.55;pipe.bloomWeight=.26;pipe.bloomKernel=40;pipe.bloomScale=.5
+  pipe.grainEnabled=true;pipe.grain.intensity=5;pipe.grain.animated=true
   pipe.chromaticAberrationEnabled=false;pipe.chromaticAberration.aberrationAmount=4;pipe.chromaticAberration.radialIntensity=1.4
   pipe.imageProcessingEnabled=true
   const ip=pipe.imageProcessing
-  ip.contrast=1.25;ip.exposure=1.25;ip.vignetteEnabled=true;ip.vignetteWeight=2.2;ip.vignetteStretch=.3
+  ip.contrast=1.1;ip.exposure=1.25;ip.vignetteEnabled=true;ip.vignetteWeight=.9;ip.vignetteStretch=.3
   ip.vignetteColor=new B.Color4(0,0,0,0);ip.vignetteCameraFov=cam.fov
   ip.colorCurvesEnabled=true
   const curves=new B.ColorCurves()
-  curves.globalSaturation=-38;curves.shadowsHue=195;curves.shadowsDensity=45;curves.shadowsSaturation=45;curves.highlightsHue=30;curves.highlightsDensity=20;curves.highlightsSaturation=15
+  curves.globalSaturation=-18;curves.shadowsHue=195;curves.shadowsDensity=45;curves.shadowsSaturation=45;curves.highlightsHue=30;curves.highlightsDensity=20;curves.highlightsSaturation=15
   ip.colorCurves=curves
  }catch(e){pipe=null}
 
@@ -1019,12 +1022,12 @@ export function world(canvas){
   dust.emitter.copyFrom(cam.position)
   mist.emitter.set(cam.position.x,cam.position.y-1.57,cam.position.z)
   if(pipe){
-   pipe.grain.intensity=16+danger*30+shake*40
+   pipe.grain.intensity=5+danger*6+shake*8
    // Aberration only while threatened: at rest it darkens the screen edges.
    pipe.chromaticAberrationEnabled=tier<1&&(danger>.08||shake>0)
    pipe.chromaticAberration.aberrationAmount=danger*16+shake*40
-   pipe.imageProcessing.vignetteWeight=2.2+danger*4*(.7+.3*Math.sin(now*.012))
-   pipe.imageProcessing.exposure=1.25-danger*.15
+   pipe.imageProcessing.vignetteWeight=.9+danger*1.1*(.7+.3*Math.sin(now*.012))
+   pipe.imageProcessing.exposure=1.4-danger*.08
   }
   glaze.setVector3('eye',cam.position)
   scene.render()

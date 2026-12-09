@@ -28,6 +28,8 @@ export const watchers=[
 ]
 // Places that make noise on their own: the phone in flat 7, the porter's television, the walled door.
 export const noises=[{f:1,x:-11.8,z:2.5,kind:'phone'},{f:0,x:-6.2,z:6.4,kind:'static'},{f:1,x:10,z:-.12,kind:'knock'}]
+// Walkable points beside the handset and in front of the porter's desk.
+export const indizi=[{f:1,x:-11,z:2},{f:0,x:-8,z:2}]
 const span=(from,to,gaps,put)=>{
  let at=from
  for(const [a,b] of [...gaps].sort((p,q)=>p[0]-q[0])){if(a>at)put(at,a);at=b}
