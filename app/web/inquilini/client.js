@@ -1,12 +1,12 @@
-import {zone,height,floors,move,sites,noises,indizi} from './map.js'
-import {world} from './world.js'
-import {sound} from './audio.js'
-import {routesTo} from './escape-route.js'
-import {copione} from './voce/copione.js'
-import {$,write,show,land,time,fx,cue,banners,guide} from './kit/hud.js'
-import {comandi} from './kit/comandi.js'
-import {stanza} from './kit/stanza.js'
-const {play,setTheme,stopVoice,say,beginRound,tick,onVoice}=sound($('sound'),{captions:copione})
+import {zone,height,floors,move,sites,noises,indizi} from './mappa.js'
+import {world} from './scena.js'
+import {sound} from '../audio.js'
+import {routesTo} from './fuga.js'
+import {copione} from '../voce/inquilini/copione.js'
+import {$,write,show,land,time,fx,cue,banners,guide} from '../kit/hud.js'
+import {comandi} from '../kit/comandi.js'
+import {stanza} from '../kit/stanza.js'
+const {play,setTheme,stopVoice,say,beginRound,tick,onVoice}=sound($('sound'),{captions:copione,dir:'voce/inquilini/',themes:{carillon:'inquilini/carillon.mp3',fuga:'inquilini/fuga.mp3'}})
 const c=comandi()
 let render
 try{render=world($('scene'))}

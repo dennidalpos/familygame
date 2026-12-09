@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {routesTo} from './web/escape-route.js'
-import {sites,move} from './web/map.js'
+import {routesTo} from '../web/inquilini/fuga.js'
+import {sites,move} from '../web/inquilini/mappa.js'
 
 // Following the guidance from both spawn points must reach every exit.
 test('la guida porta a ogni uscita da entrambi i punti di partenza',()=>{

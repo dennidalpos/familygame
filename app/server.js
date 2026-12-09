@@ -11,7 +11,7 @@ import {spawn} from 'node:child_process'
 import {pathToFileURL} from 'node:url'
 import {WebSocketServer} from 'ws'
 import QR from 'qrcode'
-import * as inquilini from './rules.js'
+import * as inquilini from './web/inquilini/regole.js'
 import * as negativo from './web/negativo/regole.js'
 import * as marea from './web/marea/regole.js'
 import * as onda from './web/onda/regole.js'
@@ -88,7 +88,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
     return res.end(JSON.stringify({networks,rooms:summary}))
    }
    const file=path==='/'?'index.html':path.slice(1)
-   if(!/^(?:(?:tex|kit|negativo|marea|onda|voce(?:\/(?:negativo|marea|onda))?)\/)?[\w-]+\.(js|html|css|wav|mp3|woff2|svg|jpg|png)$/.test(file))throw Error()
+   if(!/^(?:(?:tex|kit|inquilini|negativo|marea|onda|voce\/(?:inquilini|negativo|marea|onda))\/)?[\w-]+\.(js|html|css|wav|mp3|woff2|svg|jpg|png)$/.test(file))throw Error()
    res.setHeader('Cache-Control','no-cache')
    if(file==='engine.js'){
     const gzip=(req.headers['accept-encoding']||'').split(',').some(v=>{

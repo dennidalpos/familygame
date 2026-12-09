@@ -1,4 +1,4 @@
-import {walls,doors,props,H,sites,floors,height,zone,stairs,holes,walled,watchers} from './map.js'
+import {walls,doors,props,H,sites,floors,height,zone,stairs,holes,walled,watchers} from './mappa.js'
 export function world(canvas){
  const B=BABYLON,V=B.Vector3,C=B.Color3
  const engine=new B.Engine(canvas,true,{stencil:false})

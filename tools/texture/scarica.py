@@ -1,13 +1,13 @@
 """Scarica le texture CC0 di «Gli inquilini» da Poly Haven (https://polyhaven.com, licenza CC0).
 
 Uso:  python tools/texture/scarica.py
-Scrive gli-inquilini/web/tex/<nome>.jpg (colore) e <nome>-n.jpg (normal OpenGL), 512 px,
+Scrive app/web/tex/<nome>.jpg (colore) e <nome>-n.jpg (normal OpenGL), 512 px,
 e aggiorna CREDITI.txt. Serve ffmpeg nel PATH.
 """
 import json, subprocess, tempfile, urllib.request
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent.parent / 'gli-inquilini' / 'web' / 'tex'
+OUT = Path(__file__).resolve().parent.parent.parent / 'app' / 'web' / 'tex'
 # nome nel gioco -> asset Poly Haven
 ASSETS = {
     'muro': 'plastered_wall_02',

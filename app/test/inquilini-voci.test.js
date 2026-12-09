@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {zone,zonesOf,sites,floors,walls,props,noises} from './web/map.js'
-import {copione} from './web/voce/copione.js'
+import {zone,zonesOf,sites,floors,walls,props,noises} from '../web/inquilini/mappa.js'
+import {copione} from '../web/voce/inquilini/copione.js'
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
-const clip=id=>existsSync(new URL('./web/voce/'+id+'.mp3',import.meta.url))
+const clip=id=>existsSync(new URL('../web/voce/inquilini/'+id+'.mp3',import.meta.url))
 
 // The neighbour hears where the fugitive hides: every zone of every storey needs its line.
 test('ogni zona e ogni uscita hanno voce e sottotitolo',()=>{

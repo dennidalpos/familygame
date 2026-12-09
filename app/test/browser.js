@@ -1,5 +1,5 @@
 import {chromium} from 'playwright-core'
-import {create} from './server.js'
+import {create} from '../server.js'
 import assert from 'node:assert/strict'
 const {server,rooms,ips}=create(undefined,undefined,{localPlay:true})
 await new Promise(done=>server.listen(0,'127.0.0.1',done))

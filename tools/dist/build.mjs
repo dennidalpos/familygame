@@ -11,7 +11,7 @@ import {ar,tarGz,zip} from './archive.mjs'
 
 const here=fileURLToPath(new URL('.',import.meta.url))
 const root=join(here,'..','..')
-const game=join(root,'gli-inquilini')
+const game=join(root,'app')
 const out=join(root,'dist')
 const cache=join(out,'.cache')
 const args=Object.fromEntries(process.argv.slice(2).map(a=>a.replace(/^--/,'').split('=')))
@@ -28,7 +28,7 @@ const TITLE='Gli inquilini'
 const ID='gli-inquilini'
 
 // Files the server reads at runtime: tests, previews and dev tools stay out.
-const APP_FILES=['server.js','rules.js','monitor.html','package.json','web']
+const APP_FILES=['server.js','monitor.html','package.json','web']
 // babylonjs ships 113 MB; the server only serves babylon.js.
 const KEEP={babylonjs:['package.json','babylon.js','license.md','NOTICE.md']}
 
@@ -55,7 +55,7 @@ async function stageApp(dir){
   const src=join(game,key)
   const installed=JSON.parse(await readFile(join(src,'package.json'),'utf8').catch(()=>'{}'))
   if(installed.version!==info.version)
-   throw Error(`${key}: installato ${installed.version??'nulla'}, il lockfile vuole ${info.version}. Esegui npm ci in gli-inquilini.`)
+   throw Error(`${key}: installato ${installed.version??'nulla'}, il lockfile vuole ${info.version}. Esegui npm ci in app.`)
   const name=key.slice('node_modules/'.length)
   if(KEEP[name]){
    for(const f of KEEP[name])await cp(join(src,f),join(dir,key,f))
@@ -298,7 +298,7 @@ Description: Duello horror per due telefoni
  log('creato dist/'+debName)
 }
 
-if(!version)throw Error('Manca "version" in gli-inquilini/package.json.')
+if(!version)throw Error('Manca "version" in app/package.json.')
 await mkdir(out,{recursive:true})
 log(`Gli inquilini ${version}, Node ${NODE}, destinazioni: ${targets.join(', ')}`)
 for(const t of targets){

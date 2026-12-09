@@ -4,7 +4,7 @@ Lo script `build.mjs` crea gli installer per Windows, macOS e Linux. Ognuno cont
 
 ## Costruire
 
-Dalla cartella `gli-inquilini` (servono Node ≥ 20 e le dipendenze già installate con `npm ci`):
+Dalla cartella `app` (servono Node ≥ 20 e le dipendenze già installate con `npm ci`):
 
 ```
 npm run dist
@@ -16,9 +16,9 @@ Opzioni (dopo `--`):
 - `--node=v26.14.0`: un'altra versione di Node. Quella predefinita è fissata in `build.mjs` (costante `NODE`) perché la build sia ripetibile.
 - `--keep-stage`: lascia le cartelle intermedie in `dist/stage` per ispezionarle o provare l'avvio prima di installare.
 
-I file finiscono in `dist/` alla radice del repository (ignorata da git). Gli archivi di Node vengono scaricati da nodejs.org una sola volta in `dist/.cache` e verificati con lo SHA-256 di `SHASUMS256.txt`. Le dipendenze si copiano da `gli-inquilini/node_modules` seguendo il lockfile, senza rete: se una versione installata non corrisponde, la build si ferma. Di `babylonjs` si tiene solo `babylon.js` (il server non usa altro). Data e permessi dei file sono fissi, quindi gli stessi input danno gli stessi archivi zip, tar.gz e deb (con `SOURCE_DATE_EPOCH` si cambia la data).
+I file finiscono in `dist/` alla radice del repository (ignorata da git). Gli archivi di Node vengono scaricati da nodejs.org una sola volta in `dist/.cache` e verificati con lo SHA-256 di `SHASUMS256.txt`. Le dipendenze si copiano da `app/node_modules` seguendo il lockfile, senza rete: se una versione installata non corrisponde, la build si ferma. Di `babylonjs` si tiene solo `babylon.js` (il server non usa altro). Data e permessi dei file sono fissi, quindi gli stessi input danno gli stessi archivi zip, tar.gz e deb (con `SOURCE_DATE_EPOCH` si cambia la data).
 
-La versione è il campo `version` di `gli-inquilini/package.json`.
+La versione è il campo `version` di `app/package.json`.
 
 | File | Sistema | Strumento necessario |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-import {move,walls,props,height} from './map.js'
+import {move,walls,props,height} from './mappa.js'
 // Stair seams: a ramp top and the landing above share the same height.
 const same=(a,b)=>a.f===b.f||Math.abs(height(a)-height(b))<.05
 

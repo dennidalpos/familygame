@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {start,tick,input,view,LEN,roles,band,quality,signal,HOLD,RING,OUTAGE} from './web/onda/regole.js'
-import {space,zona,room,rooms,gestures,nastri,spawn,props} from './web/onda/mappa.js'
-import {campo} from './web/kit/spazio.js'
-import {copione} from './web/voce/onda/copione.js'
+import {start,tick,input,view,LEN,roles,band,quality,signal,HOLD,RING,OUTAGE} from '../web/onda/regole.js'
+import {space,zona,room,rooms,gestures,nastri,spawn,props} from '../web/onda/mappa.js'
+import {campo} from '../web/kit/spazio.js'
+import {copione} from '../web/voce/onda/copione.js'
 function duel(fast=false){const r={fast,first:false};start(r);r.t=0;r.next=1e9;r.nastro=nastri[0];return r}
 const step=(r,n=1,dt=.025)=>{for(let i=0;i<n;i++)tick(r,dt,true,10)}
 const send=(r,C,m)=>input(r,C,{dx:0,dz:0,yaw:0,...m})
@@ -99,6 +99,6 @@ test('all’alba vince il conduttore',()=>{
 })
 
 test('copione: ogni battuta ha il suo file',()=>{
- for(const id of Object.keys(copione))assert.ok(existsSync(new URL('./web/voce/onda/'+id+'.mp3',import.meta.url)),id)
+ for(const id of Object.keys(copione))assert.ok(existsSync(new URL('../web/voce/onda/'+id+'.mp3',import.meta.url)),id)
  for(const g of gestures)assert.ok(copione['c-gesto-'+g.id],'gesto '+g.id)
 })

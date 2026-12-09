@@ -2,5 +2,5 @@ node_modules/
 /.playwright-cli/
 tools/voci/models/
 tools/voci/genera.log
-gli-inquilini/anteprime/
+app/anteprime/
 /dist/

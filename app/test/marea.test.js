@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {start,tick,input,view,LEN,TURN,tide,flooded,roles,PRINT_LIFE} from './web/marea/regole.js'
-import {space,zona,zones,houses,things,stairs,channels,spawn,BOUND} from './web/marea/mappa.js'
-import {campo} from './web/kit/spazio.js'
-import {copione} from './web/voce/marea/copione.js'
+import {start,tick,input,view,LEN,TURN,tide,flooded,roles,PRINT_LIFE} from '../web/marea/regole.js'
+import {space,zona,zones,houses,things,stairs,channels,spawn,BOUND} from '../web/marea/mappa.js'
+import {campo} from '../web/kit/spazio.js'
+import {copione} from '../web/voce/marea/copione.js'
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
 function duel(fast=false){const r={fast,first:false};start(r);r.t=0;return r}
 const step=(r,n=1,dt=.025)=>{for(let i=0;i<n;i++)tick(r,dt,true,10)}
@@ -83,7 +83,7 @@ test('vista: il paese legge le impronte vicine, il genitore no; nebbia nasconde'
 })
 
 test('zone, voci e sottotitoli',()=>{
- const clip=id=>existsSync(new URL('./web/voce/marea/'+id+'.mp3',import.meta.url))
+ const clip=id=>existsSync(new URL('../web/voce/marea/'+id+'.mp3',import.meta.url))
  for(let x=-23.5;x<=23.5;x+=.5)for(let z=-5.5;z<=55.5;z+=.5)if(space.free(0,x,z))assert.ok(zones.includes(zona({f:0,x,z})))
  for(const z of zones){const id='p-luogo-'+slug(z);assert.ok(copione[id]&&clip(id),'manca '+id)}
  for(const h of houses)assert.ok(copione['g-cosa'+h.id].includes(h.child))

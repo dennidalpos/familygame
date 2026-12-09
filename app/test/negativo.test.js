@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {start,tick,input,view,LEN,roles,pose} from './web/negativo/regole.js'
-import {space,zona,zones,guests,spawn,floors,lights} from './web/negativo/mappa.js'
-import {campo} from './web/kit/spazio.js'
-import {copione} from './web/voce/negativo/copione.js'
+import {start,tick,input,view,LEN,roles,pose} from '../web/negativo/regole.js'
+import {space,zona,zones,guests,spawn,floors,lights} from '../web/negativo/mappa.js'
+import {campo} from '../web/kit/spazio.js'
+import {copione} from '../web/voce/negativo/copione.js'
 const slug=s=>s.toLowerCase().replace(/ /g,'-')
 function duel(fast=false){const r={fast,first:false};start(r);r.t=0;return r}
 const step=(r,n=1,dt=.025)=>{for(let i=0;i<n;i++)tick(r,dt,true,10)}
@@ -112,7 +112,7 @@ test('vista: l’ospite fuori vista non lascia il server, i suoni sono solo dire
 })
 
 test('ogni zona ha voci e sottotitoli per entrambi i ruoli',()=>{
- const clip=id=>existsSync(new URL('./web/voce/negativo/'+id+'.mp3',import.meta.url))
+ const clip=id=>existsSync(new URL('../web/voce/negativo/'+id+'.mp3',import.meta.url))
  for(let f=0;f<floors.length;f++)for(let x=-15.5;x<=15.5;x+=.5)for(let z=-9.5;z<=9.5;z+=.5)
   if(space.free(f,x,z))assert.ok(zones.includes(zona({f,x,z,ramp:null})))
  for(const z of zones)for(const who of ['f','o']){

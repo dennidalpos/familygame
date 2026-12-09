@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {tick,start} from './rules.js'
-import {move,contact,sites,doors,height,indizi} from './web/map.js'
+import {tick,start} from '../web/inquilini/regole.js'
+import {move,contact,sites,doors,height,indizi} from '../web/inquilini/mappa.js'
 function duel(fast=false){
  const r={fast,first:false};start(r);r.t=0;return r
 }

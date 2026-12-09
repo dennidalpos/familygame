@@ -3,7 +3,7 @@
 Uso:  python tools/voci/genera.py [--gioco inquilini|negativo|marea|onda] [--solo ID ...]
 Richiede: pip install piper-tts, ffmpeg nel PATH, modelli in tools/voci/models
 (python -m piper.download_voices it_IT-paola-medium it_IT-riccardo-x_low).
-«Gli inquilini» scrive in web/voce/, le altre storie in web/voce/<gioco>/,
+Ogni storia scrive in web/voce/<gioco>/,
 ciascuna con il suo copione.js (sottotitoli identici all'audio).
 """
 import argparse, importlib, json, subprocess, sys, tempfile, wave
@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-GAME = ROOT.parent.parent / 'gli-inquilini' / 'web'
+GAME = ROOT.parent.parent / 'app' / 'web'
 OUT = GAME / 'voce'
 sys.path.insert(0, str(ROOT))
 MODELS = ROOT / 'models'
@@ -123,7 +123,7 @@ def main():
     game = args.gioco
     only = set(args.solo or ())
     if game == 'inquilini':
-        out, lines = OUT, script_inquilini()
+        out, lines = OUT / game, script_inquilini()
     else:
         # Each story keeps its lines and voices in tools/voci/<gioco>.py (script(), VOICES).
         module = importlib.import_module(game)

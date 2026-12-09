@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import {setTimeout as sleep} from 'node:timers/promises'
 import WebSocket from 'ws'
-import {create,privateIP} from './server.js'
-import {start} from './rules.js'
-import {doors,sight} from './web/map.js'
+import {create,privateIP} from '../server.js'
+import {start} from '../web/inquilini/regole.js'
+import {doors,sight} from '../web/inquilini/mappa.js'
 
 const next=async s=>JSON.parse((await once(s,'message',{signal:AbortSignal.timeout(2000)}))[0])
 // Skip a frame that may have left before the test changed the state.
@@ -204,14 +204,14 @@ test('header di sicurezza sulle pagine e sui file',async t=>{
   assert.match(csp,new RegExp("connect-src 'self' ws://"+new URL(origin).host+';'))
   assert.match(csp,/frame-ancestors 'none'/)
  }
- assert.equal((await fetch(origin+'/client.js')).headers.get('x-content-type-options'),'nosniff')
+ assert.equal((await fetch(origin+'/inquilini/client.js')).headers.get('x-content-type-options'),'nosniff')
 })
 
 test('texture e voci servite solo dalle cartelle previste',async t=>{
  const {origin}=await fixture(t)
  const tex=await fetch(origin+'/tex/muro.jpg')
  assert.equal(tex.headers.get('content-type'),'image/jpeg')
- assert.equal((await fetch(origin+'/voce/m-inizio.mp3')).headers.get('content-type'),'audio/mpeg')
+ assert.equal((await fetch(origin+'/voce/inquilini/m-inizio.mp3')).headers.get('content-type'),'audio/mpeg')
  for(const bad of ['/altro/muro.jpg','/tex/../server.js','/tex/sub/muro.jpg','/voce/%2e%2e/rules.js'])
   assert.equal((await fetch(origin+bad)).status,404)
 })

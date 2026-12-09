@@ -1,7 +1,7 @@
 ; Installer Windows di «Gli inquilini» (Inno Setup 6).
 ; Compilato da tools/dist/build.mjs, che passa AppVersion, StageDir, OutputDir e OutputName.
 #ifndef AppVersion
-  #error Avvia la build con: npm run dist (nella cartella gli-inquilini)
+  #error Avvia la build con: npm run dist (nella cartella app)
 #endif
 
 [Setup]

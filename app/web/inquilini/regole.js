@@ -1,5 +1,5 @@
-import {move,zone,doors,sites,contact,sight,indizi} from './web/map.js'
-import {pausa,eco,avversario,clampInput} from './web/kit/arbitro.js'
+import {move,zone,doors,sites,contact,sight,indizi} from './mappa.js'
+import {pausa,eco,avversario,clampInput} from '../kit/arbitro.js'
 export function start(r){
  r.first=r.first==null?Math.random()<.5:!r.first
  const player=runner=>({runner,x:runner?-8:8,z:-2,f:runner?1:0,yaw:runner?1.57:-1.57,ramp:false,dx:0,dz:0})
