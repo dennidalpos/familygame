@@ -37,7 +37,7 @@ familygame/
 │     └─ tex/             texture CC0
 └─ tools/
    ├─ dist/               build degli installer
-   ├─ voci/               generatore delle voci (Piper)
+   ├─ voci/               generatore delle voci (edge-tts)
    └─ texture/            download delle texture (Poly Haven)
 ```
 

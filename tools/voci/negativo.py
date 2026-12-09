@@ -1,11 +1,13 @@
 """Copione e voci di «Il negativo». Usato da genera.py --gioco negativo."""
 
+from genera import ELSA, GIUSEPPE
+
 VOICES = {
-    'sposa': ('it_IT-paola-medium', 0.97),
-    'invitati': ('it_IT-riccardo-x_low', 1.04),
+    'sposa': dict(voce=ELSA, rate='-10%', pitch='-2Hz', fx='intima'),
+    'invitati': dict(voce=GIUSEPPE, rate='-12%', pitch='-5Hz', fx='coro', coro=[(-3, 19, .5), (3, 33, .4), (-8, 27, .28)]),
 }
 
-# Le zone devono coincidere con zones/zona() in web/negativo/mappa.js (lo verifica negativo.test.js).
+# Le zone devono coincidere con zones/zona() in app/web/negativo/mappa.js (lo verifica negativo.test.js).
 ZONES = {
     'Salone': 'nel salone', 'Cucine': 'nelle cucine', 'Giardino': 'in giardino',
     'Camera degli sposi': 'nella camera degli sposi', 'Scalone': 'sullo scalone',
@@ -19,14 +21,14 @@ def slug(s):
 
 def script():
     lines = {
-        # Fotografo: la sposa, sua sorella, gli parla all'orecchio.
+        # Fotografa: la sposa, sua sorella, le parla all'orecchio.
         'f-provino': ('sposa', 'Ora hai il volto. Porta la pellicola in camera oscura, prima che prenda il tuo posto.'),
         'o-provino': ('invitati', 'Ha il tuo volto sul rullino. Raggiungila prima che lo sviluppi.'),
         'f-inizio': ('sposa', 'Manca una sedia, eppure nella foto sono seduti tutti. Trova l’intruso. Mi servono tre negativi.'),
         'f-vicino-foto': ('sposa', "Era lì. Nella foto c'era. Ma troppo lontano: avvicinati."),
         'f-mancato': ('sposa', 'Niente. Solo invitati. Conta le facce: ce n’è una in più.'),
-        'f-negativo1': ('sposa', 'Sul primo negativo porta il tuo vestito. Guarda le mani nella prossima foto.'),
-        'f-negativo2': ('sposa', 'Ha anche il tuo anello. Ancora una foto e potremo sviluppare il volto.'),
+        'f-negativo1': ('sposa', 'Sul primo negativo ha una giacca scura, fuori moda di dieci anni. Guarda le mani nella prossima foto.'),
+        'f-negativo2': ('sposa', 'Al polso ha l’orologio di papà. Quello che mettemmo nella bara di nostro fratello. Ancora una foto, e avremo il volto.'),
         'f-mano1': ('sposa', 'Ti ha presa per mano. Hai sentito com’è fredda? Non lasciarti portare.'),
         'f-mano2': ('sposa', 'Due volte. Nelle ultime foto sei sempre più sfocata.'),
         'f-pellicola': ('sposa', 'Ti restano poche pose. Scendi in camera oscura: c’è un rullino nuovo.'),
@@ -37,8 +39,8 @@ def script():
         'f-ultimo': ('sposa', 'Un minuto. Poi si spengono le luci e si balla.'),
         'f-vinto': ('sposa', 'Eccoti, accanto a me. Stavolta il tuo viso è rimasto sulla carta.'),
         'f-perso': ('sposa', 'Adesso siamo tutti nella foto di gruppo. Sorridi. Per sempre.'),
-        'f-chiama1': ('sposa', 'Hai visto lo zio? Era seduto al tavolo sette. Ma il tavolo sette non esiste.'),
-        'f-chiama2': ('sposa', 'Il fotografo vero è arrivato tardi. Dice che tu non eri nell’elenco.'),
+        'f-chiama1': ('sposa', 'Qualcuno si è seduto al tavolo sette. Ma il tavolo sette non esiste.'),
+        'f-chiama2': ('sposa', 'Ha chiamato il fotografo: è ancora in autostrada. Dice di contarli tutti, in ogni foto.'),
         'f-chiama3': ('sposa', 'Mi tieni il velo? Ho freddo alle mani. Tu no?'),
         # Ospite: gli invitati parlano con una voce sola.
         'o-inizio': ('invitati', 'Sei tornato al matrimonio. Nessuno ti ha visto entrare. Stai fermo quando lei guarda. Muoviti quando si volta.'),

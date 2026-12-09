@@ -35,19 +35,21 @@ Lo scenario browser richiede Microsoft Edge installato. Un errore `ERR_NETWORK_C
 
 ## Voci
 
-Le voci si generano offline con Piper:
+Le voci si generano con le voci neurali italiane di Microsoft Edge (edge-tts). Serve internet durante la generazione; il gioco usa poi solo gli MP3, offline.
 
 ```
-pip install piper-tts
-python -m piper.download_voices it_IT-paola-medium it_IT-riccardo-x_low
+pip install edge-tts
+python tools/voci/genera.py --gioco tutti
 python tools/voci/genera.py --gioco marea
 python tools/voci/genera.py --gioco onda --solo p-inizio p-vinto
 ```
 
-- I modelli vanno in `tools/voci/models/`, che git ignora. Serve anche ffmpeg nel PATH.
+- Serve ffmpeg nel PATH. Se il servizio chiude una connessione, lo script riprova da solo.
+- Ogni ruolo ha voce, ritmo, intonazione e trattamento (`VOICES` e `FX` in `genera.py`): la madre in una stanza piccola, l'assemblea e gli invitati come un coro, il banditore all'altoparlante, l'ascoltatrice al telefono, la regia in cuffia.
 - I testi di Gli inquilini sono in `genera.py`; quelli delle altre storie in `tools/voci/<storia>.py` (`script()` e `VOICES`).
+- Senza `--solo` lo script rigenera tutto e cancella gli MP3 che non sono più nel copione.
 - Lo script scrive `app/web/voce/<storia>/*.mp3` e `copione.js`, i sottotitoli identici all'audio. `copione.js` non va modificato a mano.
-- I test controllano che ogni battuta del copione abbia il suo file.
+- I test controllano che ogni battuta del copione abbia il suo file e che il client della storia la riproduca (`test/copioni.test.js`).
 
 ## Texture
 

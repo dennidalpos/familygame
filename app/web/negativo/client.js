@@ -22,7 +22,7 @@ try{render=villa($('scene'))}
 catch(e){write('status','Scena non disponibile. Verifica WebGL 2 e ricarica la pagina.');$('create').disabled=true;throw e}
 const views={
  foto:'Lui non sa di essere morto. Crede di essere arrivato in ritardo al matrimonio di sua sorella. Gira tra gli invitati e cerca soltanto qualcuno che gli dia la mano.',
- ospite:'Lei è la sorella della sposa. Il fotografo non è mai arrivato: la macchina gliel’hanno messa in mano gli invitati, perché qualcuno doveva contarli. Ogni volta che conta, ne trova uno in più.'
+ ospite:'Lei è la sorella della sposa. Il fotografo era bloccato in autostrada, e la macchina gliel’hanno messa in mano gli invitati, perché qualcuno doveva contarli. Ogni volta che conta, ne trova uno in più.'
 }
 const titles={foto:'Sei la fotografa',ospite:'Sei l’invitato in più'}
 let r,index,me,other,last=0,seen=0,caption='',until=0,said={},shots=0,still={x:0,z:0,at:0},danger=0,shake=0
@@ -34,6 +34,12 @@ function line(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
  if(say(id,priority)){said[key]=r.t;return true}
  return false
+}
+// Lines for the quiet stretches: one at a time, only after 12 s without any voice.
+function ambience(list){
+ if(performance.now()<until+12000)return
+ const next=list.find(([id,at])=>r.t>=at&&said[id]==null)
+ if(next)line(next[0],1)
 }
 function quiet(){setTheme(null);stopVoice()}
 const room=stanza('negativo',{quiet,stop:()=>c.stop(),state,
@@ -60,8 +66,8 @@ function state(next,old,changed){
    const won=r.result==='negativi'?p.role==='foto':p.role==='ospite',cancel=r.result==='cancel'
    write('roomTitle',cancel?'Festa annullata':won?'Hai vinto':'Hai perso')
    const reason={negativi:'Il volto è fissato sulla carta.',mani:'Terza mano presa. Vince l’invitato in più.',time:'La festa è finita. Vince l’invitato in più.',pellicola:'Pellicola finita. Vince l’invitato in più.'}[r.result]
-   const final=foto?(r.result==='negativi'?'Alla luce rossa della cantina riconosci il tuo anello, il tuo vestito, infine il volto di tua sorella accanto al tuo. In tutte le foto la festa è al completo, nessuno di troppo. Solo in una, in fondo al salone, c’è una macchia chiara a forma di mano.':'Il fotografo vero arriva alle due e scatta la foto di gruppo. Quando la sviluppa, tu non ci sei. C’è qualcuno che ti assomiglia, e tiene per mano tua sorella.'):
-    (r.result==='negativi'?'Il flash ti ha fissato sulla carta. Adesso sei una macchia in fondo al salone, in un album che nessuno sfoglierà.':'Lei sorride nella foto di gruppo, mano nella mano con te. Nell’album, al suo posto, c’è soltanto una sedia vuota.')
+   const final=foto?(r.result==='negativi'?'Alla luce rossa della cantina riconosci la giacca, l’orologio di papà, infine il volto di vostro fratello, che sorride accanto alla sposa. In tutte le altre foto la festa è al completo, nessuno di troppo. Solo in una, in fondo al salone, c’è una macchia chiara a forma di mano.':'Il fotografo vero arriva alle due e scatta la foto di gruppo. Quando la sviluppa, tu non ci sei. C’è qualcuno che ti assomiglia, e tiene per mano tua sorella.'):
+    (r.result==='negativi'?'Il flash ti ha fissato sulla carta. Adesso sei una macchia in fondo al salone, in un album che nessuno sfoglierà.':'Lei sorride nella foto di gruppo, mano nella mano con te. Al tavolo degli sposi, al suo posto, resta soltanto una sedia vuota.')
    write('story',cancel?'Un giocatore è rimasto assente per 60 secondi. Nessun vincitore.':reason+' '+final)
    write('more','Altra prospettiva');write('extra',views[p.role])
    show('mirino',false);show('scatta',false);document.body.classList.remove('guardato')
@@ -117,6 +123,7 @@ function director(old,p,foto){
  // Standing still for long is a bad idea for the photographer.
  if(Math.hypot(p.x-still.x,p.z-still.z)>1.5)still={x:p.x,z:p.z,at:r.t}
  if(foto&&r.t-still.at>18)line('f-fermo',2,'fermo',45)
+ ambience(foto?[['f-chiama1',50],['f-chiama2',170],['f-chiama3',300]]:[['o-chiama1',60],['o-chiama2',220]])
 }
 // The shutter: a print of what the camera saw, marked when the PC says what it caught.
 function shoot(){

@@ -12,7 +12,7 @@ let render
 try{render=world($('scene'))}
 catch(e){write('status','Scena non disponibile. Verifica WebGL 2 e ricarica la pagina.');$('create').disabled=true;throw e}
 // The other side of the same night, shown after the match.
-const views=['Lui non sa di essere il bambino. Crede di essere venuto a svuotare l’interno 7. Ogni domenica, al telefono, sua madre gli diceva di non tornare mai. Lui pensava che fosse il dolore a parlare.','Per l’assemblea non sei mai uscito dal palazzo. Il bambino del 1994 è ancora qui, e tu sei l’estraneo che ne porta la faccia. Chi ti insegue non ti odia: applica il regolamento. Articolo 7.']
+const views=['Lui crede di essere venuto a svuotare l’interno 7 di sua madre. Non ricorda la notte del 1994 in cui lei lo portò via dal palazzo, in pigiama, prima della votazione. Ogni domenica, al telefono, gli diceva di non tornare mai. Lui pensava che fosse il dolore a parlare.','Per l’assemblea non sei mai uscito dal palazzo: nel registro del 1994 il bambino dell’interno 7 risulta ancora residente, e il regolamento non prevede traslochi. Chi ti insegue non ti odia: applica il regolamento. Articolo 7.']
 let r,index,seen=0,caption='',until=0,ghost=0
 let me,other,last=0
 const folds=banners(),folded=guide(folds)
@@ -25,6 +25,12 @@ function line(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
  if(say(id,priority)){said[key]=r.t;return true}
  return false
+}
+// Lines for the quiet stretches: one at a time, only after 12 s without any voice.
+function ambience(list){
+ if(performance.now()<until+12000)return
+ const next=list.find(([id,at])=>r.t>=at&&said[id]==null)
+ if(next)line(next[0],1)
 }
 // Warm the route graph before the doors open.
 ;(window.requestIdleCallback||setTimeout)(()=>routesTo(sites))
@@ -97,12 +103,13 @@ const OPEN=r=>r.fast?45:480,END=r=>r.fast?90:660
 function director(old,p,runner){
  if(r.t<6&&!said.start)line(runner?'m-inizio':'v-inizio',2,'start')
  const open=!!r.exits.length
- if(!open&&runner&&r.registro===0&&OPEN(r)-r.t<=15)line('m-presto',2)
+ if(!open&&runner&&r.registro<2&&OPEN(r)-r.t<=15)line('m-presto',2)
  if(open&&!old?.exits?.length){
   play('bell')
-  const g=routesTo(r.exits)(p)
-  if(runner)line('m-uscita'+(g?.exit.id??r.exits[0].id),4)
-  else line('v-aperte',4)
+  // The lock clicks (only when the name was crossed out), then the nearest exit: queued one after the other.
+  const g=routesTo(r.exits)(p),exit=g?.exit.id??r.exits[0].id
+  if(runner){if(r.registro===2)line('m-aperte',4);line('m-uscita'+exit,4)}
+  else{line('v-aperte',4);line('v-uscita'+exit,4)}
  }
  if(open&&!r.fast&&END(r)-r.t<=60)line(runner?'m-ultimo':'v-ultimo',3,'ultimo')
  if(runner){
@@ -112,6 +119,7 @@ function director(old,p,runner){
   if(open&&r.safe>r.t&&r.exits.some(e=>e.f===p.f&&Math.hypot(p.x-e.x,p.z-e.z)<2.6))line('m-invisibile',3,'invisibile',15)
  }
  if(!open&&r.registro===1)line(runner?'m-chiama1':'v-colpi',3)
+ if(runner)ambience([['m-chiama2',60],['m-chiama3',200]])
  // The building makes its own noises: the phone in flat 7, the porter's TV, knocks behind the bricks.
  if(r.t>=ambient){
   ambient=r.t+18+Math.random()*17
@@ -140,7 +148,8 @@ function compass(p,safe){
  $('guide').classList.toggle('open',open)
  if(!open){
   write('goal',p.runner?(r.registro?'Cancella il tuo nome':'Rispondi al telefono'):(r.registro?'Proteggi il registro':'Trova il fuggitivo'))
-  write('how',r.registro?'Guardiola, piano terra. Il registro apre le uscite.':'Interno 7, primo piano. Il telefono è nella stanza di tua madre.')
+  write('how',p.runner?(r.registro?'Guardiola, piano terra. Il registro apre le uscite.':'Interno 7, primo piano. Il telefono è nella stanza di tua madre.'):
+   (r.registro?'Guardiola, piano terra. Se cancella il suo nome, le uscite si aprono.':'Va all’interno 7, primo piano: il telefono squilla per lui.'))
   if(!p.runner){arrow.hidden=true;return null}
   const key='indizio'+r.registro
   if(key!==routeKey){routeKey=key;route=routesTo([indizi[r.registro]])}

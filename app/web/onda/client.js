@@ -26,7 +26,7 @@ let render
 try{render=casa($('scene'))}
 catch(e){write('status','Scena non disponibile. Verifica WebGL 2 e ricarica la pagina.');$('create').disabled=true;throw e}
 const views={
- conduttore:'La voce al telefono è la tua. È la telefonata che fece qualcuno da casa tua, undici anni fa, alle 3:17, mentre tu eri in onda e lasciavi squillare la linea tre. Da allora la casa aspetta che qualcuno rifaccia i gesti di quella sera.',
+ conduttore:'La voce al telefono non è di un’ascoltatrice qualunque. È di chi viveva con te: undici anni fa, alle 3:17, chiamò la radio da casa tua mentre eri in onda, e tu lasciasti squillare la linea tre. Da allora la casa aspetta che qualcuno rifaccia i gesti di quella sera.',
  presenza:'Quella notte avevi chiamato la radio per dire una cosa sola. Nessuno rispose. Hai imparato la casa a memoria, gesto per gesto, aspettando che la linea tornasse attiva e che chi conduce, finalmente, ascoltasse.'
 }
 const titles={conduttore:'Conduci la diretta',presenza:'Sei la presenza'}
@@ -38,6 +38,12 @@ function say1(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
  if(say(id,priority)){said[key]=r.t;return true}
  return false
+}
+// Lines for the quiet stretches: one at a time, only after 12 s without any voice.
+function ambience(list){
+ if(performance.now()<until+12000)return
+ const next=list.find(([id,at])=>r.t>=at&&said[id]==null)
+ if(next)say1(next[0],1)
 }
 function quiet(){setTheme(null);stopVoice()}
 const host=()=>r?.ps?.[index]?.role==='conduttore'
@@ -113,6 +119,7 @@ function state(next,old,changed){
   switch(e.kind){
    case 'gesto':play('gesto');shake=conductor?0:.4
     if(conductor){say1('c-gesto-'+e.id,3);if(r.done.length===NEED-1)say1('c-quattro',2)}
+    else if(r.done.length<NEED)say1('p-conta'+r.done.length,4)
     break
    case 'chiamata':nextRing=0;if(conductor)say1('c-linea'+e.line,3,'linea'+e.n);break
    case 'risposta':if(conductor)say1('c-risposta'+e.line,3,'risposta'+e.n);break
@@ -139,7 +146,7 @@ function director(p,conductor){
  if(r.ascolto>=.7)say1('p-ascolta',2,'ascolta',25)
  const next=r.prossimo
  if(next!=null&&(r.done.length>0||r.t>8))say1('p-cosa-'+next,3,'ordine'+next)
-
+ ambience([['p-chiama1',70],['p-chiama2',230]])
 }
 function smooth(prev,p,dt,predict){
  if(!p)return null

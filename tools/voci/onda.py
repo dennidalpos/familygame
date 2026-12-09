@@ -1,12 +1,14 @@
 """Copione e voci di «Fuori onda». Usato da genera.py --gioco onda."""
 
+from genera import DIEGO, ELSA, ISABELLA
+
 VOICES = {
-    'casa': ('it_IT-paola-medium', 1.05),
-    'telefono': ('it_IT-paola-medium', 1.0),
-    'regia': ('it_IT-riccardo-x_low', 0.94),
+    'casa': dict(voce=ELSA, rate='-16%', pitch='-8Hz', fx='casa'),
+    'telefono': dict(voce=ISABELLA, rate='-8%', pitch='-2Hz', fx='telefono'),
+    'regia': dict(voce=DIEGO, rate='+2%', pitch='+0Hz', fx='cuffia'),
 }
 
-# Devono coincidere con gestures in web/onda/mappa.js (lo verifica onda.test.js).
+# Devono coincidere con gestures in app/web/onda/mappa.js (lo verifica onda.test.js).
 GESTI = [
     'Adesso è in cucina. Ha acceso il gas. La fiamma è blu, piccola, come la lasci tu.',
     'È in soggiorno. Apparecchia per due. Il tuo piatto, e quello di fronte.',
@@ -46,8 +48,7 @@ def script():
         'c-quattro': ('telefono', 'Ha quasi finito. Manca solo una cosa, e la casa è sua.'),
         # La presenza: la voce dentro le stanze.
         'p-inizio': ('casa', 'Quella sera lasciasti due piatti sul tavolo. Rifacciamo le cose in ordine, come sono incise sul nastro.'),
-        'p-gesto': ('casa', 'Così. In radio l’hanno sentito. Hanno sentito tutto.'),
-        'p-conta1': ('casa', 'Ne mancano tre.'),
+        'p-conta1': ('casa', 'Così. In radio l’hanno sentito. Ne mancano tre.'),
         'p-conta2': ('casa', 'Ancora due.'),
         'p-conta3': ('casa', 'L’ultimo. Poi non dovrai più uscire.'),
         'p-ascolta': ('casa', 'Ti sta cercando. La manopola è sulla tua stanza. Muoviti piano, o esci.'),
@@ -57,7 +58,7 @@ def script():
         'p-scampato': ('casa', 'Il silenzio è passato accanto. Non era la tua stanza.'),
         'p-fuori': ('casa', 'La radio tace. Adesso non ti sente nessuno. Fai in fretta.'),
         'p-ultimo': ('casa', 'Sta per albeggiare. Alla luce non si può.'),
-        'p-vinto': ('casa', 'La porta scatta. Stavolta hai aspettato che tornassi. Puoi spegnere la radio.'),
+        'p-vinto': ('casa', 'La porta scatta. Stavolta sei tu ad aspettare che rientri. Puoi spegnere la radio.'),
         'p-perso': ('casa', 'Il nastro si è fermato. La chiave è ancora tua, ma questa porta non la riconosce più.'),
         'p-chiama1': ('casa', 'Il frigo ronza come allora. Nessuno l’ha mai spento.'),
         'p-chiama2': ('casa', 'Sul calendario è ancora il mese di undici anni fa.'),

@@ -15,7 +15,7 @@ export const houses=[
 ].map((h,id)=>({...h,id}))
 // Channels across the seabed: the feast bell floods one of them for a while.
 export const channels=[{z0:7.5,z1:10},{z0:21,z1:23.5},{z0:36,z1:38.5}]
-// Gaps in the sea wall: crossing one with three things in hand wins.
+// Little stairs through the sea wall; the daughter waits beside the one at x=6 (ritrovo).
 export const stairs=[-18,-6,6,18].map((x,id)=>({id,x,z:0}))
 export const ritrovo={x:6,z:-1.3,f:0}
 const solids=[]

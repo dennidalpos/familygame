@@ -1,6 +1,6 @@
 // Generato da tools/voci/genera.py: non modificare a mano.
 export const copione={
-"g-inizio": "Sul biglietto c’è il tuo numero. Portami tre oggetti con i nomi dei bambini. Li leggerò davanti al paese.",
+"g-inizio": "Hanno estratto il mio numero. Portami tre oggetti con i nomi dei bambini: li leggerò davanti a tutto il paese.",
 "g-conta1": "Ancora due.",
 "g-conta2": "Ancora una.",
 "g-tre": "Sono alla scaletta della festa. Vedrai la mia lampada. Portami le loro cose.",
@@ -13,7 +13,7 @@ export const copione={
 "g-ultimo": "Un minuto. L’acqua è già alle caviglie.",
 "g-salvo": "Mi hanno sentita tutti. Nessuno ha il coraggio di estrarre un altro numero.",
 "g-perso": "Dalla riva non ti vedo più. Il banditore ha già ripiegato il mio biglietto.",
-"g-chiama1": "Mi hanno messo il vestito della festa. Dicono che stasera tocca a te.",
+"g-chiama1": "Mi hanno messo il vestito della festa. Dicono che stasera tocca a me.",
 "g-chiama2": "Le case sono ancora calde. Come se fossero usciti un attimo.",
 "g-chiama3": "Non guardare il faro. Il faro conta quelli che lo guardano.",
 "p-inizio": "Le famiglie aspettano sulla riva. Se vedono quegli oggetti, sapranno cosa abbiamo fatto.",
@@ -34,7 +34,7 @@ export const copione={
 "g-cosa2": "Lia. Riconosco il nastro. Sua madre ne porta ancora uno uguale.",
 "g-cosa3": "Nino. Con quel fischietto chiamava le barche quando rientravano.",
 "g-cosa4": "Ester. Aveva inciso il suo nome dentro la conchiglia.",
-"g-cosa5": "Pio. Sul suo biglietto c’è il tuo stesso numero.",
+"g-cosa5": "Pio. Sul suo biglietto c’è il mio stesso numero.",
 "p-luogo-riva": "Attenzione. Il numero estratto si trova sulla riva.",
 "p-luogo-canale": "Attenzione. Il numero estratto si trova in un canale.",
 "p-luogo-faro": "Attenzione. Il numero estratto si trova sotto il faro.",

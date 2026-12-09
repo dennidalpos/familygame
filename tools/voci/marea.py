@@ -1,11 +1,13 @@
 """Copione e voci di «La bassa marea». Usato da genera.py --gioco marea."""
 
+from genera import ELSA, GIUSEPPE
+
 VOICES = {
-    'figlia': ('it_IT-paola-medium', 0.94),
-    'banditore': ('it_IT-riccardo-x_low', 1.03),
+    'figlia': dict(voce=ELSA, rate='-6%', pitch='+16Hz', fx='intima'),
+    'banditore': dict(voce=GIUSEPPE, rate='-6%', pitch='-3Hz', fx='altoparlante'),
 }
 
-# Devono coincidere con houses/zones/zona() in web/marea/mappa.js (lo verifica marea.test.js).
+# Devono coincidere con houses/zones/zona() in app/web/marea/mappa.js (lo verifica marea.test.js).
 HOUSES = [('Anna', 'la scarpetta rossa'), ('Tobia', 'il quaderno'), ('Lia', 'il nastro'),
           ('Nino', 'il fischietto'), ('Ester', 'la conchiglia'), ('Pio', 'il biglietto della lotteria')]
 ZONES = {
@@ -23,7 +25,7 @@ def slug(s):
 def script():
     lines = {
         # Genitore: la figlia lo chiama dalla riva.
-        'g-inizio': ('figlia', 'Sul biglietto c’è il tuo numero. Portami tre oggetti con i nomi dei bambini. Li leggerò davanti al paese.'),
+        'g-inizio': ('figlia', 'Hanno estratto il mio numero. Portami tre oggetti con i nomi dei bambini: li leggerò davanti a tutto il paese.'),
         'g-conta1': ('figlia', 'Ancora due.'),
         'g-conta2': ('figlia', 'Ancora una.'),
         'g-tre': ('figlia', 'Sono alla scaletta della festa. Vedrai la mia lampada. Portami le loro cose.'),
@@ -36,7 +38,7 @@ def script():
         'g-ultimo': ('figlia', 'Un minuto. L’acqua è già alle caviglie.'),
         'g-salvo': ('figlia', 'Mi hanno sentita tutti. Nessuno ha il coraggio di estrarre un altro numero.'),
         'g-perso': ('figlia', 'Dalla riva non ti vedo più. Il banditore ha già ripiegato il mio biglietto.'),
-        'g-chiama1': ('figlia', 'Mi hanno messo il vestito della festa. Dicono che stasera tocca a te.'),
+        'g-chiama1': ('figlia', 'Mi hanno messo il vestito della festa. Dicono che stasera tocca a me.'),
         'g-chiama2': ('figlia', 'Le case sono ancora calde. Come se fossero usciti un attimo.'),
         'g-chiama3': ('figlia', 'Non guardare il faro. Il faro conta quelli che lo guardano.'),
         # Paese: il banditore della lotteria parla all'altoparlante.
@@ -60,7 +62,7 @@ def script():
         "Lia. Riconosco il nastro. Sua madre ne porta ancora uno uguale.",
         "Nino. Con quel fischietto chiamava le barche quando rientravano.",
         "Ester. Aveva inciso il suo nome dentro la conchiglia.",
-        "Pio. Sul suo biglietto c’è il tuo stesso numero.",
+        "Pio. Sul suo biglietto c’è il mio stesso numero.",
     ]
     for i, memory in enumerate(memories):
         lines[f'g-cosa{i}'] = ('figlia', memory)

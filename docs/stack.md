@@ -26,8 +26,8 @@ I moduli di regole e fisica (`web/<storia>/regole.js`, `mappa.js`, `web/kit/spaz
 
 | Strumento | Uso |
 | --- | --- |
-| [Piper](https://github.com/rhasspy/piper) (`piper-tts`, Python) | Sintesi offline delle voci italiane, con i modelli `it_IT-paola-medium` e `it_IT-riccardo-x_low` (`tools/voci/genera.py`) |
-| ffmpeg | Elabora le voci e le converte in MP3; scala le texture |
+| [edge-tts](https://github.com/rany2/edge-tts) (Python) | Sintesi delle voci con le voci neurali italiane di Microsoft Edge: Isabella, Elsa, Diego, Giuseppe (`tools/voci/genera.py`). Serve internet solo durante la generazione |
+| ffmpeg | Elabora le voci (coro, telefono, altoparlante, riverberi), le normalizza e le converte in MP3; scala le texture |
 | Python 3 | Esegue gli script in `tools/voci` e `tools/texture` |
 | [Poly Haven](https://polyhaven.com) | 7 materiali CC0 (colore e normal map, 512 px) in `app/web/tex` |
 | DM Sans | Carattere dell'interfaccia (`dm-sans.woff2`) |
@@ -47,4 +47,4 @@ Pacchetti prodotti: setup per Windows x64, due zip per macOS (arm64 e x64), tar.
 - Texture: Poly Haven, CC0 1.0 (`app/web/tex/CREDITI.txt`).
 - Carattere: DM Sans, SIL Open Font License 1.1 (`app/web/OFL-DM-Sans.txt`).
 - Musiche ed effetti: opere originali (`app/web/CREDITI.txt`).
-- Voci: generate con Piper da testi originali.
+- Voci: sintetizzate con le voci neurali di Microsoft Edge (edge-tts) da testi originali. I termini del servizio sono pensati per un uso personale: per una distribuzione pubblica conviene rigenerarle con un servizio con licenza commerciale (ad esempio Azure Speech, che offre le stesse voci).

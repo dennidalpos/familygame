@@ -30,8 +30,8 @@ let render
 try{render=fondale($('scene'))}
 catch(e){write('status','Scena non disponibile. Verifica WebGL 2 e ricarica la pagina.');$('create').disabled=true;throw e}
 const views={
- genitore:'Il paese non ti odia. Ogni anno, alla festa, qualcuno pesca il numero e scende al fondale; poi la stagione è buona. Quest’anno il banditore ha estratto il numero di tuo figlio. Tu hai solo fatto quello che fanno tutti: hai tenuto la lanterna.',
- paese:'Sul fondale c’erano sei tavole apparecchiate. Nessuno le aveva mai sparecchiate: le madri dei bambini scendevano ogni anno con la bassa marea a cambiare la tovaglia. Il genitore che hai inseguito ha preso tre cose per restituirle a chi le aspettava.'
+ genitore:'Il paese non ti odia. Ogni anno, alla festa, il banditore estrae un numero e un bambino scende al fondale; poi la stagione è buona. Quest’anno è uscito il numero di tua figlia. Gli altri anni, la lanterna l’hai tenuta anche tu.',
+ paese:'Sul fondale ci sono sei tavole apparecchiate, una per ogni numero estratto. Alle famiglie era stato detto che quei bambini erano partiti sulle barche grandi, a lavorare lontano. Il genitore che hai inseguito voleva soltanto riportare a riva le loro cose, perché le madri le riconoscessero.'
 }
 const titles={genitore:'Sei il genitore',paese:'Sei il paese'}
 let r,index,me,other,last=0,seen=0,caption='',until=0,said={},bells=0,danger=0,shake=0,ambient=20,lastHint=null,themPrev=null,route=null,routeKey=null
@@ -42,6 +42,12 @@ function line(id,priority,key=id,cooldown=Infinity){
  if(r.t-(said[key]??-Infinity)<cooldown)return false
  if(say(id,priority)){said[key]=r.t;return true}
  return false
+}
+// Lines for the quiet stretches: one at a time, only after 12 s without any voice.
+function ambience(list){
+ if(performance.now()<until+12000)return
+ const next=list.find(([id,at])=>r.t>=at&&said[id]==null)
+ if(next)line(next[0],1)
 }
 function quiet(){setTheme(null);stopVoice()}
 const room=stanza('marea',{quiet,stop:()=>c.stop(),state,
@@ -61,9 +67,9 @@ function state(next,old,changed){
    show('campana',!parent);$('nomi').replaceChildren()
   }else if(r.stage==='wait'){
    const invite=index===0?'Sul secondo telefono, scegli «Entra con codice» nella home e inserisci '+r.code+'. ':'Sei nella stanza. '
-   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il genitore prende tre cose dalle case sommerse e le consegna alla figlia sulla scaletta della festa prima che torni l’acqua. Il paese segue le impronte nella sabbia: tre colpi, o la marea alta, e vince. Contenuti horror per adulti.')
+   write('story',invite+'Ruotate i telefoni in orizzontale e toccate entrambi «Sono pronto». Il genitore prende tre cose dalle case sommerse e le consegna alla figlia sulla scaletta della festa prima dell’alta marea. Il paese segue le impronte nella sabbia: tre colpi, o la marea alta, e vince. Contenuti horror per adulti.')
    write('more','Comandi')
-   write('extra','Pollice sinistro per camminare: oltre il primo anello corri, ma fai rumore. Trascina a destra per guardarti intorno. Il genitore lascia impronte sulla sabbia bagnata: durano 20 s, nell’acqua non restano. A metà partita la marea torna dal faro verso la riva; nell’acqua si va piano. Il paese ha una lanterna e può suonare due volte la campana della festa: il canale più vicino si allaga per 30 s. Dopo ogni colpo la nebbia nasconde il genitore per 6 s. Chi resta 20 s nello stesso posto viene annunciato dal banditore. Sul PC: WASD, Shift per correre, B per la campana.')
+   write('extra','Pollice sinistro per camminare: oltre il primo anello corri, ma fai rumore. Trascina a destra per guardarti intorno. Il genitore lascia impronte sulla sabbia bagnata: durano 20 s, nell’acqua non restano. A metà partita la marea torna dal faro verso la riva; nell’acqua si va piano. Il paese ha una lanterna e può suonare due volte la campana della festa: il canale più vicino si allaga per 30 s. Dopo ogni colpo la nebbia nasconde il genitore per 6 s. Se il genitore resta 20 s nello stesso posto, il banditore annuncia dove si trova. Sul PC: WASD, Shift per correre, B per la campana.')
   }else{
    const won=r.result==='riva'?parent:!parent,cancel=r.result==='cancel'
    write('roomTitle',cancel?'Notte annullata':won?'Hai vinto':'Hai perso')
@@ -95,8 +101,9 @@ function state(next,old,changed){
   if(e.kind==='preso'){
    play('preso')
    if(parent){
+    // The memory of the child, then how many are still missing (queued after it).
     line('g-cosa'+e.thing,4)
-    if(r.taken.length===NEED)line('g-tre',3)
+    line(r.taken.length>=NEED?'g-tre':'g-conta'+r.taken.length,3)
    }
    else line(r.taken.length>=NEED?'p-tre':'p-preso',3,'preso'+r.taken.length)
    continue
@@ -113,6 +120,9 @@ function director(p,parent){
  const q=r.ps[1-index],d=q?Math.hypot(q.x-p.x,q.z-p.z):r.near
  if(parent&&d!=null&&d<10&&r.t>=r.safe)line('g-vicino',2,'vicino',22)
  if(parent&&lastHint&&r.t-lastHint.t<1)line('g-fermo',2,'fermo',40)
+ // The village learns to read the sand at the first fresh footprints.
+ if(!parent&&r.prints?.some(s=>s[3]<3))line('p-impronte',2)
+ ambience(parent?[['g-chiama1',45],['g-chiama2',150],['g-chiama3',280]]:[['p-colpi',120]])
  if(r.t>=ambient){ambient=r.t+14+Math.random()*12;play('wave',Math.random()*6.28,.6)}
 }
 function ring(){
