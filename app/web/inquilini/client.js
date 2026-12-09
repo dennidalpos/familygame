@@ -178,7 +178,7 @@ function frame(now){
   show('overlay',!!overlay);write('overlay',overlay)
   if(overlay)c.stop()
   me=smooth(me,p,dt,!overlay);other=smooth(other,q,dt,false)
-  write('place',zone(p)+' · '+floors[p.f]+(p.ramp?' ↔ '+floors[p.f+1]:''))
+  write('place',zone(p)+' · '+floors[p.f]+(p.ramp!=null?' ↔ '+floors[p.f+1]:''))
   write('clock',(open?'Fuga ':'Assemblea ')+time((open?END(r):OPEN(r))-Math.max(0,r.t)))
   write('hits','Colpi '+'●'.repeat(r.hits)+'○'.repeat(3-r.hits))
   const hint=r.events.find(e=>e.kind==='hint')

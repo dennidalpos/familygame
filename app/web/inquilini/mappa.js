@@ -1,3 +1,4 @@
+import {spazio} from '../kit/spazio.js'
 export const H=3.6, floors=['PT','1°','2°']
 export const stairs=['Scala A','Scala B']
 // Each storey has its own rooms behind the shared front corridor (z<0).
@@ -68,54 +69,24 @@ export function zone(p){
 }
 // Every zone of a storey, as spoken by the voices.
 export const zonesOf=f=>[...names[f],...stairs,...(plans[f].back?[plans[f].back]:[])]
-export function height(p){return H*(p.f+(p.ramp?p.z/8:0))}
-const solids=[0,1,2].map(f=>[...walls,...props].filter(o=>o.f===f))
-function hits(x,z,o,r){return Math.abs(x-o.x)<o.a/2+r&&Math.abs(z-o.z)<o.b/2+r}
-export function contact(p,q){
- if(Math.hypot(p.x-q.x,p.z-q.z,height(p)-height(q))>.86)return false
- for(let i=1;i<8;i++){
-  const t=i/8
-  if(solids[p.f].some(o=>hits(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t,o,.01)&&!(p.ramp&&Math.abs(o.x)===14)))return false
- }
- return true
-}
-// Line of sight for the network: generous on purpose (walls only, three parallel rays),
-// so a figure the screen could show is never withheld; door leaves and props still hide it there.
-const sightWalls=[0,1,2].map(f=>walls.filter(o=>o.f===f))
-export function sight(p,q){
- if(Math.abs(height(p)-height(q))>2.4)return false
- const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)
- if(l<.5)return true
- const nx=-dz/l*.25,nz=dx/l*.25,steps=Math.ceil(l/.1)
- const ramp=p.ramp||q.ramp,solid=[...new Set([...sightWalls[p.f],...sightWalls[q.f]])]
- return [-1,0,1].some(k=>{
-  for(let i=1;i<steps;i++){
-   const t=i/steps,x=p.x+dx*t+nx*k,z=p.z+dz*t+nz*k
-   if(solid.some(o=>!(ramp&&Math.abs(o.x)===14)&&hits(x,z,o,0)))return false
-  }
-  return true
- })
-}
+// Physics from the shared kit. Each stairwell (|x| 12–16, z 0–8) climbs from storey f to f+1;
+// the first-floor stairwell is both the head of the lower ramp and the foot of the upper one.
+// The short walls across the landings (x=±14) close a stairwell on one storey but never hide a body on a ramp;
+// props stop bodies and contact but not sight (the network stays generous: the screen may still hide them).
+const landing=o=>Math.abs(o.x)===14
+const ramps=[0,1].flatMap(f=>[-1,1].map(k=>({f,x0:k<0?-15.85:12.12,x1:k<0?-12.12:15.85,z0:0,z1:8,up:1})))
+const space=spazio({H,sightRise:2.4/H,stairs:ramps,floors:[0,1,2].map(f=>({
+ bound:{x0:-15.85,x1:15.85,z0:-3.85,z1:11.85},
+ solids:[...walls.filter(o=>o.f===f).map(o=>({...o,landing:landing(o)})),...props.filter(o=>o.f===f).map(o=>({...o,clear:true}))]
+}))})
+// Which ramp starts on storey f in the stairwell on the side of x.
+export const rampAt=(f,x)=>ramps.findIndex(s=>s.f===f&&x>s.x0&&x<s.x1)
+export const height=p=>space.height(p)
+export const contact=(p,q)=>space.contact(p,q)
+export const sight=(p,q)=>space.sight(p,q)
+// The fugitive walks through an open exit: returns true once past its threshold.
 export function move(p,dt,allowed=[]){
- const m=Math.hypot(p.dx,p.dz)
- if(!m)return
- const speed=m<=.59?1.65*m/.59:(p.runner?4:4.24)
- for(const axis of ['x','z']){
-  let x=p.x,z=p.z
-  if(axis==='x')x+=p.dx/m*speed*dt
-  else z+=p.dz/m*speed*dt
-  if(Math.abs(x)>15.56)continue
-  const gate=allowed.find(e=>e.f===p.f&&Math.abs(e.x-x)<.69&&Math.abs(e.z-z)<.65)
-  if(!gate&&(z< -3.56||z>11.56))continue
-  if(solids[p.f].some(o=>!(p.ramp&&Math.abs(o.x)===14)&&hits(x,z,o,.29)))continue
-  if(gate&&(z<=-4||z>=12))return true
-  if(p.ramp){
-   if(z>=8){p.ramp=false;p.f++}
-   if(z<=0)p.ramp=false
-  }else if(Math.abs(x)>12&&z>0&&z<8){
-   if(p.z>=8)p.f--
-   p.ramp=true
-  }
-  p.x=x;p.z=z
- }
+ const pass=(p,x,z)=>allowed.some(e=>e.f===p.f&&Math.abs(e.x-x)<.69&&Math.abs(e.z-z)<.65)
+ space.move(p,dt,{run:p.runner?4:4.24,pass})
+ return allowed.length>0&&(p.z<=-4||p.z>=12)
 }

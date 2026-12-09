@@ -1,18 +1,18 @@
-// Babylon toolkit for the new stories: fog, first-person eye, textured boxes batched per material,
+// Babylon toolkit for the stories: fog, first-person eye, textured boxes batched per material,
 // painted signs, simple figures, torch and lamps, horror post-processing with performance tiers.
-export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
+// fog: hex or Color3. post: bloom, grain and grade overrides. torch:false when the story lights the eye itself.
+export function scena(canvas,{fog='071012',density=.07,fov=1.15,near=.05,far=80,seed=101,curves={},post={},torch:withTorch=true}={}){
  const B=BABYLON,V=B.Vector3,C=B.Color3
  const engine=new B.Engine(canvas,true,{stencil:false})
  if(engine.webGLVersion<2)throw Error('WebGL 2')
  const scene=new B.Scene(engine)
  const color=hex=>C.FromHexString('#'+hex)
- const FOG=color(fog)
+ const FOG=typeof fog==='string'?color(fog):fog
  scene.clearColor=new B.Color4(FOG.r,FOG.g,FOG.b,1)
  scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=density;scene.fogColor=FOG
  scene.ambientColor=C.Black()
  const cam=new B.FreeCamera('occhi',V.Zero(),scene)
- cam.minZ=.05;cam.maxZ=80;cam.fov=fov
- let seed=101
+ cam.minZ=near;cam.maxZ=far;cam.fov=fov
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function texture(w,h,draw,alpha=false){
   const t=new B.DynamicTexture('dipinto',{width:w,height:h},scene,true)
@@ -150,20 +150,24 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
   for(const {m,k,arm} of fig.limbs)m.rotation.x=k*Math.sin(fig.phase)*(arm?.4:.55)*Math.min(1,speed)
  }
  // Lights.
- const torch=new B.SpotLight('torcia',V.Zero(),new V(0,0,1),1.65,7,scene)
- torch.innerAngle=.35
- torch.range=18;torch.intensity=2.2;torch.diffuse=new C(1,.93,.8);torch.specular=new C(.3,.28,.25)
+ let torch=null
+ if(withTorch){
+  torch=new B.SpotLight('torcia',V.Zero(),new V(0,0,1),1.65,7,scene)
+  torch.innerAngle=.35
+  torch.range=18;torch.intensity=2.2;torch.diffuse=new C(1,.93,.8);torch.specular=new C(.3,.28,.25)
+ }
  const lamp=(x,y,z,hex='ffc88a',range=8,intensity=1)=>{const l=new B.PointLight('lampada',new V(x,y,z),scene);l.diffuse=color(hex);l.specular=color(hex).scale(.2);l.range=range;l.intensity=intensity;return l}
  // Post-processing.
  let pipe=null
  try{
   pipe=new B.DefaultRenderingPipeline('horror',false,scene,[cam])
   pipe.samples=1;pipe.fxaaEnabled=false
-  pipe.bloomEnabled=true;pipe.bloomThreshold=.6;pipe.bloomWeight=.24;pipe.bloomKernel=32;pipe.bloomScale=.5
-  pipe.grainEnabled=true;pipe.grain.intensity=4;pipe.grain.animated=true
+  const {bloomThreshold=.6,bloomWeight=.24,bloomKernel=32,grain=4,contrast=1.08,exposure=1.28,vignetteWeight=.85}=post
+  pipe.bloomEnabled=true;Object.assign(pipe,{bloomThreshold,bloomWeight,bloomKernel});pipe.bloomScale=.5
+  pipe.grainEnabled=true;pipe.grain.intensity=grain;pipe.grain.animated=true
   pipe.imageProcessingEnabled=true
   const ip=pipe.imageProcessing
-  ip.contrast=1.08;ip.exposure=1.28;ip.vignetteEnabled=true;ip.vignetteWeight=.85;ip.vignetteStretch=.3
+  ip.contrast=contrast;ip.exposure=exposure;ip.vignetteEnabled=true;ip.vignetteWeight=vignetteWeight;ip.vignetteStretch=.3
   ip.vignetteColor=new B.Color4(0,0,0,0);ip.vignetteCameraFov=cam.fov
   ip.colorCurvesEnabled=true
   const cc=new B.ColorCurves()
@@ -176,6 +180,8 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
   engine.setHardwareScalingLevel(1/ratio);engine.resize()
  }
  addEventListener('resize',resize);resize()
+ // For stories with their own pacing: render scale from .7 to 1.
+ function setQuality(q){quality=q;resize()}
  // Called once per frame before rendering: adapts quality to the device.
  function pace(now){
   const ms=now-last,dt=Math.min(.08,ms/1000);last=now
@@ -195,8 +201,9 @@ export function scena(canvas,{fog='071012',density=.07,fov=1.15,curves={}}={}){
   cam.position.set(x+(Math.random()-.5)*shake*.05,y+(Math.random()-.5)*shake*.05,z)
   cam.rotation.set(pitch,yaw,0)
   fwd.set(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
+  if(!torch)return
   torch.position.set(x+Math.cos(yaw)*.18,y-.15,z-Math.sin(yaw)*.18)
   torch.direction.copyFrom(fwd);torch.setEnabled(torchOn)
  }
- return {B,V,C,engine,scene,cam,color,rand,texture,lit,plain,materials,box,floor,ceiling,ramp,bake,sign,figura,copia,walk,torch,lamp,pipe,pace,eye,render:()=>scene.render()}
+ return {B,V,C,engine,scene,cam,color,rand,texture,lit,plain,materials,box,floor,ceiling,ramp,bake,sign,figura,copia,walk,torch,lamp,pipe,pace,setQuality,eye,render:()=>scene.render()}
 }

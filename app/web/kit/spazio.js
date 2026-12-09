@@ -1,11 +1,15 @@
-// Shared physics for the new stories: boxes on storeys, stair ramps, contact and line of sight.
+// Shared physics for every story: boxes on storeys, stair ramps, contact and line of sight.
 // Runs on the server (rules) and in the browser (prediction). Coordinates in metres.
 // floors[f] = {bound:{x0,x1,z0,z1}, solids:[{x,z,a,b,h?}]}  (a along x, b along z, h in metres, default 3)
 // stairs = [{f,x0,x1,z0,z1,up}]  a ramp on storey f rising to f+1; up=+1 climbs toward z1, -1 toward z0.
 // The designer closes each ramp with solids on both storeys except at its foot (f) and its head (f+1).
-export function spazio({H=3.2,floors,stairs=[]}){
+// Two ramps may share a footprint (one storey's head over the next one's foot): the side a body
+// comes from picks the ramp. Solid flags: clear = does not block sight; landing = ignored by
+// contact and sight while a body is on a ramp. sightRise: the largest height gap still in sight, in storeys.
+export function spazio({H=3.2,floors,stairs=[],sightRise=.7}){
  const solids=floors.map(fl=>fl.solids)
  const tall=floors.map(fl=>fl.solids.filter(o=>(o.h??3)>=1.5))
+ const onRamp=(...bodies)=>bodies.some(b=>b.ramp!=null)
  const hits=(x,z,o,r)=>Math.abs(x-o.x)<o.a/2+r&&Math.abs(z-o.z)<o.b/2+r
  const inside=(s,x,z)=>x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1
  const rise=(s,z)=>Math.max(0,Math.min(1,s.up>0?(z-s.z0)/(s.z1-s.z0):(s.z1-z)/(s.z1-s.z0)))
@@ -13,16 +17,16 @@ export function spazio({H=3.2,floors,stairs=[]}){
   const s=p.ramp!=null?stairs[p.ramp]:null
   return H*(s?s.f+rise(s,p.z):p.f)
  }
- function blocked(p,x,z,radius=.29){
+ function blocked(p,x,z,radius=.29,pass){
   const s=p.ramp!=null?stairs[p.ramp]:null
   if(s)return x<s.x0+radius||x>s.x1-radius
   const b=floors[p.f].bound
-  if(x<b.x0+radius||x>b.x1-radius||z<b.z0+radius||z>b.z1-radius)return true
+  if((x<b.x0+radius||x>b.x1-radius||z<b.z0+radius||z>b.z1-radius)&&!pass?.(p,x,z))return true
   return solids[p.f].some(o=>hits(x,z,o,radius))
  }
  // Moves p by its input (dx,dz ∈ [-1,1]); a light push walks, beyond .59 runs.
- // Returns true when the step was taken in full.
- function move(p,dt,{walk=1.65,run=4,slow=1}={}){
+ // Returns true when the step was taken in full. pass(p,x,z) lets a step leave the bound (a doorway).
+ function move(p,dt,{walk=1.65,run=4,slow=1,pass}={}){
   const m=Math.hypot(p.dx,p.dz)
   if(!m)return false
   const speed=(m<=.59?walk*m/.59:run)*slow
@@ -32,15 +36,18 @@ export function spazio({H=3.2,floors,stairs=[]}){
    if(axis==='x')x+=p.dx/m*speed*dt
    else z+=p.dz/m*speed*dt
    if(x===p.x&&z===p.z)continue
-   if(blocked(p,x,z)){full=false;continue}
+   if(blocked(p,x,z,.29,pass)){full=false;continue}
+   const from=p.z
    p.x=x;p.z=z
    if(p.ramp!=null){
     const s=stairs[p.ramp],t=s.up>0?(z-s.z0)/(s.z1-s.z0):(s.z1-z)/(s.z1-s.z0)
     if(t>=1){p.ramp=null;p.f=s.f+1}
     else if(t<=0){p.ramp=null;p.f=s.f}
    }else{
-    const i=stairs.findIndex(s=>(s.f===p.f||s.f+1===p.f)&&inside(s,x,z))
-    if(i>=0){p.f=stairs[i].f;p.ramp=i}
+    const foot=s=>s.up>0?from<=s.z0:from>=s.z1
+    const near=stairs.map((s,i)=>i).filter(i=>(stairs[i].f===p.f||stairs[i].f+1===p.f)&&inside(stairs[i],x,z))
+    const i=near.find(i=>stairs[i].f===p.f?foot(stairs[i]):!foot(stairs[i]))??near[0]
+    if(i!=null){p.f=stairs[i].f;p.ramp=i}
    }
   }
   return full
@@ -49,21 +56,21 @@ export function spazio({H=3.2,floors,stairs=[]}){
  // Two bodies touch within reach, with nothing solid in between.
  function contact(p,q,reach=.86){
   if(Math.hypot(p.x-q.x,p.z-q.z,height(p)-height(q))>reach)return false
-  const f=p.ramp!=null?stairs[p.ramp].f:p.f
+  const f=p.ramp!=null?stairs[p.ramp].f:p.f,ramp=onRamp(p,q)
   for(let i=1;i<8;i++){
    const t=i/8
-   if(tall[f].some(o=>hits(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t,o,.01)))return false
+   if(tall[f].some(o=>!(ramp&&o.landing)&&hits(p.x+(q.x-p.x)*t,p.z+(q.z-p.z)*t,o,.01)))return false
   }
   return true
  }
  // Line of sight through tall solids only (three parallel rays, generous on purpose).
  function sight(p,q,max=Infinity){
-  if(Math.abs(height(p)-height(q))>H*.7)return false
+  if(Math.abs(height(p)-height(q))>H*sightRise)return false
   const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)
   if(l>max)return false
   if(l<.5)return true
   const fs=new Set([p,q].map(o=>o.ramp!=null?stairs[o.ramp].f:o.f))
-  const solid=[...fs].flatMap(f=>tall[f]??[])
+  const ramp=onRamp(p,q),solid=[...fs].flatMap(f=>tall[f]??[]).filter(o=>!o.clear&&!(ramp&&o.landing))
   const nx=-dz/l*.25,nz=dx/l*.25,steps=Math.ceil(l/.1)
   return [-1,0,1].some(k=>{
    for(let i=1;i<steps;i++){

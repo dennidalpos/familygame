@@ -2,7 +2,7 @@ import {move,zone,doors,sites,contact,sight,indizi} from './mappa.js'
 import {pausa,eco,avversario,clampInput} from '../kit/arbitro.js'
 export function start(r){
  r.first=r.first==null?Math.random()<.5:!r.first
- const player=runner=>({runner,x:runner?-8:8,z:-2,f:runner?1:0,yaw:runner?1.57:-1.57,ramp:false,dx:0,dz:0})
+ const player=runner=>({runner,x:runner?-8:8,z:-2,f:runner?1:0,yaw:runner?1.57:-1.57,ramp:null,dx:0,dz:0})
  Object.assign(r,{ps:[player(r.first),player(!r.first)],stage:'play',t:-4,hits:0,safe:0,registro:0,exits:[],events:[],serial:0,area:null,round:(r.round||0)+1,pause:null,result:null})
 }
 export function tick(r,dt,online,now){
@@ -55,7 +55,7 @@ function eventsFor(r,p,hidden){
   // The door index pins the slam to a spot: only for a door the listener can see.
   const door=doors[e.i]
   const sound={...cue,runner:e.runner}
-  if(e.kind==='slam'&&!hidden&&!e.concealed&&door&&sight(p,{...door,ramp:false}))sound.i=e.i
+  if(e.kind==='slam'&&!hidden&&!e.concealed&&door&&sight(p,{...door,ramp:null}))sound.i=e.i
   return [sound]
  })
 }

@@ -124,7 +124,7 @@ test('posizione avversaria solo in linea di vista, altrimenti distanza approssim
  const hunter=r.first?b:a,runner=r.first?a:b
  const H=r.ps[hunter.index],R=r.ps[runner.index]
  // Same corridor: both see each other.
- Object.assign(H,{f:1,x:-6,z:-2,ramp:false});Object.assign(R,{f:1,x:6,z:-2,ramp:false})
+ Object.assign(H,{f:1,x:-6,z:-2,ramp:null});Object.assign(R,{f:1,x:6,z:-2,ramp:null})
  const seen=await fresh(hunter.s)
  assert.equal(seen.ps[runner.index].x,6)
  // Partition between two rooms, 2 m apart: hidden, only a rounded distance.
@@ -148,9 +148,9 @@ test('porta sbattuta: indice solo se la porta è in vista',async t=>{
  const r=rooms.get(a.code)
  start(r);r.t=10;r.safe=0
  const hunter=r.first?b:a,H=r.ps[hunter.index]
- Object.assign(H,{f:1,x:-6,z:-2,ramp:false})
- const seen=doors.findIndex(d=>d.f===1&&sight(H,{...d,ramp:false}))
- const blind=doors.findIndex(d=>d.f===1&&!sight(H,{...d,ramp:false})&&Math.hypot(d.x-H.x,d.z-H.z)<14)
+ Object.assign(H,{f:1,x:-6,z:-2,ramp:null})
+ const seen=doors.findIndex(d=>d.f===1&&sight(H,{...d,ramp:null}))
+ const blind=doors.findIndex(d=>d.f===1&&!sight(H,{...d,ramp:null})&&Math.hypot(d.x-H.x,d.z-H.z)<14)
  assert.ok(seen>=0&&blind>=0)
  const slam=(i,n)=>({kind:'slam',runner:true,t:10,f:1,x:doors[i].x,z:doors[i].z,concealed:false,i,n})
  r.events=[slam(seen,1),slam(blind,2)]

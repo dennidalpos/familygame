@@ -7,7 +7,7 @@ import {sites,move} from '../web/inquilini/mappa.js'
 test('la guida porta a ogni uscita da entrambi i punti di partenza',()=>{
  for(const exit of sites)for(const x of [-8,8]){
   const route=routesTo([exit])
-  const p={x,z:-2,f:1,ramp:false,runner:true,dx:0,dz:0}
+  const p={x,z:-2,f:1,ramp:null,runner:true,dx:0,dz:0}
   let out=false,first=route(p)
   assert.ok(first&&first.path.length>0&&first.meters>0)
   if(exit.f!==p.f)assert.ok(first.stair)

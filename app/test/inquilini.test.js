@@ -31,7 +31,7 @@ test('entrambe le scale si percorrono in salita e discesa',()=>{
  for(const x of [-14,14])for(const f of [0,1]){
   const p={x,f,z:-1,dx:0,dz:1,runner:true}
   for(let i=0;i<100;i++)move(p,.025)
-  assert.equal(p.f,f+1);assert(!p.ramp)
+  assert.equal(p.f,f+1);assert.equal(p.ramp,null)
   p.dz=-1
   for(let i=0;i<100;i++)move(p,.025)
   assert.equal(height(p),f*3.6)

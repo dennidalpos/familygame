@@ -1,23 +1,13 @@
 import {walls,doors,props,H,sites,floors,height,zone,stairs,holes,walled,watchers} from './mappa.js'
+import {scena} from '../kit/scena.js'
 export function world(canvas){
  const B=BABYLON,V=B.Vector3,C=B.Color3
- const engine=new B.Engine(canvas,true,{stencil:false})
- if(engine.webGLVersion<2)throw Error('WebGL 2')
- const scene=new B.Scene(engine)
+ // Engine, fog, eye, painted textures and the horror grade come from the kit; the palazzo
+ // keeps its own baked materials, lights, particles and quality tiers.
  const FOG=new C(.018,.026,.032)
- scene.clearColor=new B.Color4(FOG.r,FOG.g,FOG.b,1)
- scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.052;scene.fogColor=FOG
- scene.ambientColor=C.Black()
- const cam=new B.FreeCamera('eyes',V.Zero(),scene)
- cam.minZ=.055;cam.maxZ=60;cam.fov=1.18
- const color=hex=>C.FromHexString('#'+hex)
- let seed=203
- const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- function texture(w,h,draw,alpha=false){
-  const t=new B.DynamicTexture('paint',{width:w,height:h},scene,true)
-  t.hasAlpha=alpha
-  draw(t.getContext(),w,h);t.update();return t
- }
+ const {scene,cam,color,rand,texture,pipe,setQuality}=scena(canvas,{fog:FOG,density:.052,fov:1.18,near:.055,far:60,seed:203,torch:false,
+  post:{bloomThreshold:.55,bloomWeight:.26,bloomKernel:40,grain:5,contrast:1.1,exposure:1.25,vignetteWeight:.9},
+  curves:{globalSaturation:-18,shadowsHue:195,shadowsDensity:45,shadowsSaturation:45,highlightsHue:30,highlightsDensity:20,highlightsSaturation:15}})
  function mat(t){
   const m=new B.StandardMaterial('baked',scene);m.disableLighting=true
   m.emissiveColor=C.White();m.diffuseTexture=t;m.backFaceCulling=false;return m
@@ -772,23 +762,8 @@ export function world(canvas){
  const steps=Array.from({length:14},()=>{const s=B.MeshBuilder.CreatePlane('orma',{width:.26,height:.42},scene);s.material=stepMat.clone('orma');s.isVisible=false;return s})
 
 
- // Post-processing: grain, vignette, aberration, bloom and a drained grade.
- let pipe=null
- try{
-  pipe=new B.DefaultRenderingPipeline('horror',false,scene,[cam])
-  pipe.samples=1;pipe.fxaaEnabled=false
-  pipe.bloomEnabled=true;pipe.bloomThreshold=.55;pipe.bloomWeight=.26;pipe.bloomKernel=40;pipe.bloomScale=.5
-  pipe.grainEnabled=true;pipe.grain.intensity=5;pipe.grain.animated=true
-  pipe.chromaticAberrationEnabled=false;pipe.chromaticAberration.aberrationAmount=4;pipe.chromaticAberration.radialIntensity=1.4
-  pipe.imageProcessingEnabled=true
-  const ip=pipe.imageProcessing
-  ip.contrast=1.1;ip.exposure=1.25;ip.vignetteEnabled=true;ip.vignetteWeight=.9;ip.vignetteStretch=.3
-  ip.vignetteColor=new B.Color4(0,0,0,0);ip.vignetteCameraFov=cam.fov
-  ip.colorCurvesEnabled=true
-  const curves=new B.ColorCurves()
-  curves.globalSaturation=-18;curves.shadowsHue=195;curves.shadowsDensity=45;curves.shadowsSaturation=45;curves.highlightsHue=30;curves.highlightsDensity=20;curves.highlightsSaturation=15
-  ip.colorCurves=curves
- }catch(e){pipe=null}
+ // Aberration on top of the kit's grade, for danger and scares.
+ if(pipe){pipe.chromaticAberrationEnabled=false;pipe.chromaticAberration.aberrationAmount=4;pipe.chromaticAberration.radialIntensity=1.4}
 
  let last=0,quality=1,avg=17,check=0,low=false,tier=0
  // Tiers drop, in order: aberration and bloom, mist, normal maps, then frame rate.
@@ -800,11 +775,6 @@ export function world(canvas){
   for(const [m,n] of bumps)m.bumpTexture=t>=3?null:n
   red.range=t>=3?5:7
  }
- function resize(){
-  const ratio=Math.min(devicePixelRatio,1.6,1550/canvas.clientWidth)*quality
-  engine.setHardwareScalingLevel(1/ratio);engine.resize()
- }
- addEventListener('resize',resize);resize()
  let appearAt=0,appearNext=14000,appear=null,flick=1,flickUntil=0
  const forward=new V(0,0,1),dirTmp=new V()
  function clear(p,f){
@@ -828,8 +798,8 @@ export function world(canvas){
    check=now+4000
    if(avg>24&&!low){
     if(tier<3)setTier(tier+1)
-    else if(quality>.72){quality-=.15;resize()}else low=true
-   }else if(!low&&avg<18&&quality<.96){quality+=.05;resize()}
+    else if(quality>.72)setQuality(quality-=.15);else low=true
+   }else if(!low&&avg<18&&quality<.96)setQuality(quality+=.05)
    else if(!low&&avg<16&&tier>0)setTier(tier-1)
    else if(low&&avg<35&&now%30000<4200)low=false
   }
@@ -882,7 +852,7 @@ export function world(canvas){
    s.isVisible=!!n
    if(!n)return
    const prev=trail[i],dir=Math.atan2(n.x-prev.x,n.z-prev.z),side=i%2?.13:-.13
-   s.position.set(n.x+Math.cos(dir)*side,height(n)+(n.ramp?.1:.025),n.z-Math.sin(dir)*side)
+   s.position.set(n.x+Math.cos(dir)*side,height(n)+(n.ramp!=null?.1:.025),n.z-Math.sin(dir)*side)
    s.rotation.set(Math.PI/2,dir,0)
    s.material.alpha=Math.max(.12,(.35+.65*Math.max(0,Math.sin(now*.005-i*.7)))*(1-i/16))
   })
@@ -891,7 +861,7 @@ export function world(canvas){
    const fig=p.runner?adult:kid
    const speed=Math.hypot(q.dx||0,q.dz||0)
    // On the stairs the feet rest on the treads, not 7 cm inside them.
-   fig.root.position.set(q.x,(q.y??height(q))+(q.ramp?.075:0),q.z);fig.root.rotation.y=q.yaw
+   fig.root.position.set(q.x,(q.y??height(q))+(q.ramp!=null?.075:0),q.z);fig.root.rotation.y=q.yaw
    animate(fig,dt,now,playing?speed:0,{creep:p.runner})
    if(fig.upper)fig.upper.rotation.x=p.runner?.32+.05*Math.sin(now/600):.06
    // The dead neighbour stutters in place now and then.
@@ -922,7 +892,7 @@ export function world(canvas){
     cam.getDirectionToRef(forward,dirTmp)
     for(const dist of [8,6.5,5]){
      const spot={x:p.x+dirTmp.x*dist,z:p.z+dirTmp.z*dist}
-     if(!p.ramp&&clear(spot,p.f)){appear={...spot,f:p.f,at:now};out.apparition=true;break}
+     if(p.ramp==null&&clear(spot,p.f)){appear={...spot,f:p.f,at:now};out.apparition=true;break}
     }
     appearAt=now;appearNext=22000+Math.random()*20000
    }

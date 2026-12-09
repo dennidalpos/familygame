@@ -87,4 +87,4 @@ Parti comuni in `web/kit/` e nella radice di `web/`:
 | `guide.js` | Finestra «Come iniziare» |
 | `monitor.js`, `monitor.css` | Logica della pagina `/pc` |
 
-Gli inquilini usa un proprio `scena.js` e il proprio `fuga.js` (percorsi verso le uscite), ma condivide con le altre storie stanza, comandi, HUD e audio.
+Gli inquilini usa la fisica di `kit/spazio.js` come le altre storie. Le sue due scale condividono il pianerottolo del primo piano, e il kit distingue quale rampa si imbocca in base al lato da cui si entra. La scena parte da `kit/scena.js` (motore, nebbia, camera, texture dipinte e grade) e aggiunge i materiali con luce cotta, le luci, le particelle e i livelli di qualità propri del palazzo. `fuga.js` calcola i percorsi verso le uscite con la stessa fisica.

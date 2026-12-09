@@ -1,4 +1,4 @@
-import {move,walls,props,height} from './mappa.js'
+import {move,walls,props,height,rampAt} from './mappa.js'
 // Stair seams: a ramp top and the landing above share the same height.
 const same=(a,b)=>a.f===b.f||Math.abs(height(a)-height(b))<.05
 
@@ -18,9 +18,10 @@ function buildGraph(){
  for(let f=0;f<3;f++){
   const obstacles=[...walls,...props].filter(o=>o.f===f)
   for(let z=-3;z<=11;z++)for(let x=-15;x<=15;x++){
-   const ramp=Math.abs(x)>12&&z>0&&z<8
-   if(ramp&&f===2)continue
-   if(obstacles.some(o=>!(ramp&&Math.abs(o.x)===14)&&Math.abs(o.x-x)<o.a/2+.29&&Math.abs(o.z-z)<o.b/2+.29))continue
+   const inWell=Math.abs(x)>12&&z>0&&z<8
+   if(inWell&&f===2)continue
+   const ramp=inWell?rampAt(f,x):null
+   if(obstacles.some(o=>!(inWell&&Math.abs(o.x)===14)&&Math.abs(o.x-x)<o.a/2+.29&&Math.abs(o.z-z)<o.b/2+.29))continue
    nodes.set(key(x,z,f),{x,z,f,ramp,previous:[]})
   }
  }
@@ -70,7 +71,7 @@ export function routesTo(exits){
   let stair=null
   for(let n=node;n;n=field.get(n).next){
    if(path.length<14)path.push({x:n.x,z:n.z,f:n.f,ramp:n.ramp})
-   if(n.ramp&&!stair)stair=n.x<0?'Scala A':'Scala B'
+   if(n.ramp!=null&&!stair)stair=n.x<0?'Scala A':'Scala B'
   }
   let target=node
   for(let i=0;i<6;i++){
