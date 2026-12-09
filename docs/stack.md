@@ -6,7 +6,7 @@ Il progetto ha poche dipendenze di proposito: JavaScript senza framework, senza 
 
 | Componente | Versione | Ruolo |
 | --- | --- | --- |
-| Node.js | ≥ 20.6 (`engines`); v26.14.0 incluso negli installer | Esegue il server. Usa solo moduli ES (`"type": "module"`) |
+| Node.js | ≥ 24.2 (`engines`, serve `import.meta.main`); v26.14.0 incluso negli installer | Esegue il server. Usa solo moduli ES (`"type": "module"`) |
 | [ws](https://github.com/websockets/ws) | 8.23.1 | WebSocket fra telefoni e server |
 | [qrcode](https://github.com/soldair/node-qrcode) | 1.5.4 | QR in PNG nella pagina `/pc` |
 | [Babylon.js](https://www.babylonjs.com/) (`babylonjs`) | 9.38.1 | Motore 3D WebGL nel browser. Il server lo distribuisce come `/engine.js`, compresso con gzip e con una cache immutabile legata all'hash |

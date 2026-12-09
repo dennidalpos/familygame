@@ -1,6 +1,6 @@
 import http from 'node:http'
 import https from 'node:https'
-import {readFileSync,realpathSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {once} from 'node:events'
 import {isIPv4} from 'node:net'
@@ -8,7 +8,6 @@ import {networkInterfaces} from 'node:os'
 import {readFile} from 'node:fs/promises'
 import {randomBytes,randomInt,createHash} from 'node:crypto'
 import {spawn} from 'node:child_process'
-import {pathToFileURL} from 'node:url'
 import {WebSocketServer} from 'ws'
 import QR from 'qrcode'
 import * as inquilini from './web/inquilini/regole.js'
@@ -138,7 +137,7 @@ export function create(tls,bindIP,{localPlay=false}={}){
       if(rooms.size>=32)return error('Troppe stanze aperte.')
       let code
       do{code=String(randomInt(100000,1000000))}while(rooms.has(code))
-      const game=m.game??'inquilini'
+      const game=m.game
       if(!Object.hasOwn(rules,game))return error('Gioco non disponibile.')
       rooms.set(code,r={code,game,owner:ip,users:[],fast:m.fast===true,stage:'wait'})
      }else{
@@ -226,12 +225,8 @@ export function create(tls,bindIP,{localPlay=false}={}){
  }
  return {server,rooms,ips,listen}
 }
-// import.meta.main, with a fallback for older Node releases (also for `node server` without .js).
-const entry=process.argv[1]
-const main=import.meta.main??(!!entry&&[entry,entry+'.js'].some(f=>{
- try{return pathToFileURL(realpathSync.native(f)).href===import.meta.url}catch{return false}
-}))
-if(main){
+if(import.meta.main===undefined)throw Error('Serve Node.js 24.2 o successivo.')
+if(import.meta.main){
  const port=Number(process.env.PORT||8091)
  if(!Number.isInteger(port)||port<1||port>65535)throw Error('Porta non valida.')
  const {INQUILINI_CERT:cert,INQUILINI_KEY:key}=process.env

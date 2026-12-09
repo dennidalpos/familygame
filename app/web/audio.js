@@ -1,6 +1,6 @@
 // Per-story voice clips, corresponding subtitles,
 // extra synthesized sounds, theme files (null = drone only) and the drone's pitches.
-export function sound(button,{dir='voce/',captions={},sounds={},themes={},drone:pitches=[41.2,41.7,61.8]}={}){
+export function sound(button,{dir,captions={},sounds={},themes={},drone:pitches=[41.2,41.7,61.8]}={}){
  let ctx,bus,musicBus,voiceBus,reverb,music,muted=false,theme=null,musicRequest=0
  let voice=null,pending=null,captionTimer,roundKey='',spoken=new Set(),onVoice=()=>{},drone=null,nextBeat=0,nextBreath=0,nextCreak=0
  const buffers=new Map()

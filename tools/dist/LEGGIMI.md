@@ -4,7 +4,7 @@ Lo script `build.mjs` crea gli installer per Windows, macOS e Linux. Ognuno cont
 
 ## Costruire
 
-Dalla cartella `app` (servono Node ≥ 20 e le dipendenze già installate con `npm ci`):
+Dalla cartella `app` (servono Node ≥ 24.2 e le dipendenze già installate con `npm ci`):
 
 ```
 npm run dist

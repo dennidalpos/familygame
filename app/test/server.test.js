@@ -57,14 +57,14 @@ test('home locale in sola lettura, QR limitati alle interfacce abilitate',async 
 
 test('il monitor espone solo il riepilogo della stanza',async t=>{
  const {origin,connect}=await fixture(t)
- const {code}=await connect({action:'create'})
+ const {code}=await connect({action:'create',game:'inquilini'})
  const {rooms}=await (await fetch(origin+'/pc/status')).json()
  assert.deepEqual(rooms,[{code,game:'inquilini',stage:'wait',fast:false,connected:1,seconds:null}])
 })
 
 test('limiti per IP e scadenza delle stanze abbandonate',async t=>{
  const {rooms,connect}=await fixture(t)
- const make=()=>connect({action:'create'})
+ const make=()=>connect({action:'create',game:'inquilini'})
  for(let i=0;i<4;i++){
   const {s,code}=await make()
   assert.match(code,/^\d{6}$/)
@@ -81,7 +81,7 @@ test('limiti per IP e scadenza delle stanze abbandonate',async t=>{
 
 test('il posto scade, il vecchio token è revocato e il rientro valido supera il limite',async t=>{
  const {rooms,connect}=await fixture(t)
- const {code,s}=await connect({action:'create'})
+ const {code,s}=await connect({action:'create',game:'inquilini'})
  const guest=await connect({code})
  guest.s.close()
  const r=rooms.get(code)
@@ -100,7 +100,7 @@ test('il posto scade, il vecchio token è revocato e il rientro valido supera il
 
 test('suoni nascosti senza coordinate o porta, anche dopo la fine della protezione',async t=>{
  const {rooms,connect}=await fixture(t)
- const a=await connect({action:'create'}),b=await connect({code:a.code})
+ const a=await connect({action:'create',game:'inquilini'}),b=await connect({code:a.code})
  const r=rooms.get(a.code)
  start(r)
  const hunter=r.first?b:a
@@ -118,7 +118,7 @@ test('suoni nascosti senza coordinate o porta, anche dopo la fine della protezio
 
 test('posizione avversaria solo in linea di vista, altrimenti distanza approssimata',async t=>{
  const {rooms,connect}=await fixture(t)
- const a=await connect({action:'create'}),b=await connect({code:a.code})
+ const a=await connect({action:'create',game:'inquilini'}),b=await connect({code:a.code})
  const r=rooms.get(a.code)
  start(r);r.t=10;r.safe=0
  const hunter=r.first?b:a,runner=r.first?a:b
@@ -144,7 +144,7 @@ test('posizione avversaria solo in linea di vista, altrimenti distanza approssim
 
 test('porta sbattuta: indice solo se la porta è in vista',async t=>{
  const {rooms,connect}=await fixture(t)
- const a=await connect({action:'create'}),b=await connect({code:a.code})
+ const a=await connect({action:'create',game:'inquilini'}),b=await connect({code:a.code})
  const r=rooms.get(a.code)
  start(r);r.t=10;r.safe=0
  const hunter=r.first?b:a,H=r.ps[hunter.index]
@@ -170,7 +170,7 @@ test('massimo 8 connessioni in attesa per dispositivo',async t=>{
  sockets[0].close();await once(sockets[0],'close');await sleep(30)
  const again=new WebSocket(origin,{origin});sockets.push(again)
  await once(again,'open')
- again.send(JSON.stringify({action:'create'}))
+ again.send(JSON.stringify({action:'create',game:'inquilini'}))
  assert.ok((await next(again)).token)
 })
 
@@ -220,7 +220,7 @@ test('stanze per gioco: gioco ignoto rifiutato, chi entra riceve gioco e pagina'
  const {rooms,connect}=await fixture(t)
  assert.match((await connect({action:'create',game:'tetris'})).error,/Gioco/)
  assert.match((await connect({action:'create',game:'__proto__'})).error,/Gioco/)
- const a=await connect({action:'create'})
+ const a=await connect({action:'create',game:'inquilini'})
  assert.equal(a.game,'inquilini');assert.equal(a.page,'inquilini.html')
  const b=await connect({code:a.code})
  assert.equal(b.game,'inquilini');assert.equal(rooms.get(a.code).game,'inquilini')

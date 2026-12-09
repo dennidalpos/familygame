@@ -5,7 +5,8 @@ import {pausa,eco,avversario,clampInput} from '../kit/arbitro.js'
 // close up (negativi) win for the photographer; three hands taken from behind (mani), the end
 // of the reception or an empty camera win for the guest.
 export const LEN=r=>r.fast?90:600
-export const FREEZE=.9,FRAME=.36,SHOT_RANGE=7,COOLDOWN=1.2,GRACE=6,DEVELOP=4
+const FREEZE=.9
+export const FRAME=.36,SHOT_RANGE=7,COOLDOWN=1.2,GRACE=6,DEVELOP=4
 export const pose=r=>r.fast?8:12
 export const puoSviluppare=r=>r.rullini>0&&r.pose<pose(r)/2
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,space.height(a)-space.height(b))

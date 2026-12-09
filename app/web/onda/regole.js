@@ -14,7 +14,7 @@ const nextCall=r=>r.t+(r.fast?20+Math.random()*5:35+Math.random()*15)
 // Where the dial points: one band per room, in the order of rooms[].
 export const band=i=>i/(rooms.length-1)
 // The stations drift slowly: the host has to keep fine-tuning.
-export const drift=r=>.035*Math.sin(Math.max(0,r.t)/23)
+const drift=r=>.035*Math.sin(Math.max(0,r.t)/23)
 export const quality=(tune,i,d=0)=>Math.max(0,1-Math.abs(tune-band(i)-d)*14)
 export function start(r){
  r.first=r.first==null?Math.random()<.5:!r.first

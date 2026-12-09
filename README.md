@@ -13,7 +13,7 @@ Ogni storia ha anche una modalità «Collaudo» di 90 secondi, utile per una pro
 
 ## Avvio rapido
 
-1. Installa Node.js 20.6 o successivo.
+1. Installa Node.js 24.2 o successivo.
 2. In `app/` esegui `npm ci`, una sola volta.
 3. Apri `Avvia gioco.cmd` su Windows, oppure esegui `npm start` in `app/`. Si apre la pagina `/pc` con il QR.
 4. Collega i due telefoni alla stessa rete Wi-Fi del PC e inquadra il QR.

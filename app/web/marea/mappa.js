@@ -48,7 +48,7 @@ for(const x of [-14,-4,10])box(x,-4,3,1.4,2.4,'bancarella')
 box(3,-4.4,1.6,.6,2.8,'ruota')
 export const space=spazio({H,floors:[{bound:BOUND,solids}]})
 export const zones=['Riva','Canale','Faro','Ponente','Levante','Secca',...houses.map(h=>'Casa di '+h.child)]
-export function inHouse(p){return houses.find(h=>Math.abs(p.x-h.x)<2.5&&Math.abs(p.z-h.z)<2.5)}
+function inHouse(p){return houses.find(h=>Math.abs(p.x-h.x)<2.5&&Math.abs(p.z-h.z)<2.5)}
 export function zona(p){
  if(p.z<0)return 'Riva'
  const h=inHouse(p)
