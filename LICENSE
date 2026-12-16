@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Third-party content bundled in app/web keeps its own license: textures from
-Poly Haven (CC0 1.0, app/web/tex/CREDITI.txt), the DM Sans font (SIL Open Font
-License 1.1, app/web/OFL-DM-Sans.txt). The voice recordings in app/web/voce
-were synthesized with Microsoft Edge neural voices through edge-tts and are not
-covered by this license; see app/web/CREDITI.txt and docs/stack.md.
