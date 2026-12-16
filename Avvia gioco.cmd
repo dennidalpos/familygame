@@ -1,6 +1,6 @@
 @echo off
 setlocal DisableDelayedExpansion
-title Gli inquilini - Server locale
+title FamilyGame - Server locale
 cd /d "%~dp0app" || goto errore
 set "NODE=node.exe"
 if exist "%~dp0runtime\node.exe" set "NODE=%~dp0runtime\node.exe"
@@ -18,7 +18,7 @@ if errorlevel 1 goto errore
 exit /b 0
 
 :errore
-echo Impossibile avviare Gli inquilini.
+echo Impossibile avviare FamilyGame.
 pause
 exit /b 1
 

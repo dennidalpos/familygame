@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/dennidalpos/familygame/releases/latest"><strong>⬇ Download for Windows, macOS and Linux</strong></a>
+</p>
+
+<p align="center">
   <img src="docs/images/inquilini.png" alt="Gli inquilini: a dark apartment-block corridor seen from the phone, with the current goal and a subtitle from the mother's voice" width="844" />
 </p>
 
@@ -58,6 +62,17 @@ Left thumb moves, the right side of the screen looks around, and on-screen butto
 
 You need a PC on Windows, macOS or Linux, two phones with a recent browser and WebGL, and a private Wi-Fi network shared by all three (your home network, not a guest network).
 
+**With an installer** (Node.js included, nothing else to install). Download the package for the PC from the [latest release](https://github.com/dennidalpos/familygame/releases/latest):
+
+| System | Package |
+|---|---|
+| Windows 10/11 x64 | `FamilyGame-<version>-win-x64-setup.exe`: installs per user, no admin rights needed, adds a Start menu entry |
+| macOS 13.5+ | `FamilyGame-<version>-macos-arm64.zip` (Apple Silicon) or `-macos-x64.zip` (Intel), containing `FamilyGame.app` |
+| Debian, Ubuntu | `familygame_<version>_amd64.deb`: `sudo apt install ./familygame_<version>_amd64.deb`, then run `familygame` |
+| Other Linux x64 | `familygame-<version>-linux-x64.tar.gz`: extract anywhere and run `./familygame` |
+
+The packages are not code-signed. On Windows, SmartScreen may warn you the first time: choose **More info → Run anyway**. On macOS, allow the app under **System Settings → Privacy & Security → Open Anyway**. Each release lists the SHA-256 of every file in `SHA256SUMS.txt`.
+
 **From source** (requires [Node.js](https://nodejs.org/) 24.2 or later):
 
 ```powershell
@@ -68,7 +83,7 @@ npm start    # opens http://localhost:8091/pc with the QR code
 
 On Windows you can also double-click `Avvia gioco.cmd`. The first time, allow Node.js through the Windows Firewall for private networks.
 
-**Installers with Node bundled** for Windows, macOS and Linux can be built with `npm run dist` from `app/`; see [tools/dist/LEGGIMI.md](tools/dist/LEGGIMI.md).
+To build the installers yourself, run `npm run dist` from `app/`; see [tools/dist/LEGGIMI.md](tools/dist/LEGGIMI.md).
 
 ## Under the hood
 

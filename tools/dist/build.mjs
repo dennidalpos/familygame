@@ -1,4 +1,4 @@
-// Builds the installers of «Gli inquilini» with the official Node runtime inside.
+// Builds the installers of FamilyGame with the official Node runtime inside.
 //   node tools/dist/build.mjs [--only=win,mac,linux] [--node=v26.14.0]
 // Output in dist/ at the repository root; downloads are cached in dist/.cache.
 import {createHash} from 'node:crypto'
@@ -24,8 +24,8 @@ const epoch=process.env.SOURCE_DATE_EPOCH
 const mtime=new Date(epoch===undefined?Date.UTC(2026,0,1):Number(epoch)*1000)
 if(epoch!==undefined&&(!/^\d+$/.test(epoch)||!Number.isFinite(mtime.getTime())))
  throw Error('SOURCE_DATE_EPOCH deve essere un numero di secondi intero e valido.')
-const TITLE='Gli inquilini'
-const ID='gli-inquilini'
+const TITLE='FamilyGame'
+const ID='familygame'
 
 // Files the server reads at runtime: tests, previews and dev tools stay out.
 const APP_FILES=['server.js','monitor.html','package.json','web']
@@ -122,7 +122,7 @@ const crlf=s=>lf(s).replace(/\n/g,'\r\n')
 
 const UNIX_LAUNCHER=lf(`
 #!/bin/sh
-# Avvia il server di Gli inquilini e apre la pagina /pc nel browser.
+# Avvia il server di FamilyGame e apre la pagina /pc nel browser.
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
 cd "$DIR/app" || exit 1
 exec "$DIR/runtime/node" server.js --open
@@ -135,17 +135,17 @@ async function buildWindows(){
  await mkdir(join(stage,'app','runtime'),{recursive:true})
  await writeFile(join(stage,'app','runtime','node.exe'),binary)
  await writeFile(join(stage,'app','runtime','LICENSE-node.txt'),license)
- await writeFile(join(stage,'app','Gli inquilini.cmd'),crlf(`
+ await writeFile(join(stage,'app','FamilyGame.cmd'),crlf(`
 @echo off
 setlocal DisableDelayedExpansion
-title Gli inquilini - Server locale
+title FamilyGame - Server locale
 cd /d "%~dp0" || goto errore
 "%~dp0runtime\\node.exe" server.js --open
 if errorlevel 1 goto errore
 exit /b 0
 
 :errore
-echo Impossibile avviare Gli inquilini.
+echo Impossibile avviare FamilyGame.
 pause
 exit /b 1
 `))
@@ -155,7 +155,7 @@ exit /b 1
   log('Windows saltato: serve Inno Setup 6 su Windows (o la variabile ISCC).')
   return
  }
- const name=`GliInquilini-${version}-win-x64-setup`
+ const name=`FamilyGame-${version}-win-x64-setup`
  execFileSync(iscc,['/Q',`/DAppVersion=${version}`,`/DStageDir=${join(stage,'app')}`,`/DOutputDir=${out}`,`/DOutputName=${name}`,join(here,'windows.iss')],{stdio:'inherit'})
  // Optional signing hook, e.g. SIGN_CMD="signtool sign /fd SHA256 /a"
  if(process.env.SIGN_CMD)execFileSync(process.env.SIGN_CMD+` "${join(out,name+'.exe')}"`,{stdio:'inherit',shell:true})
@@ -189,7 +189,7 @@ async function buildMac(arch){
  await mkdir(join(res,'runtime'),{recursive:true})
  await writeFile(join(res,'runtime','node'),binary)
  await writeFile(join(res,'runtime','LICENSE-node.txt'),license)
- await writeFile(join(res,'Avvia Gli inquilini.command'),lf(`
+ await writeFile(join(res,'Avvia FamilyGame.command'),lf(`
 #!/bin/sh
 # Finestra del Terminale con il server: Ctrl+C o chiudere la finestra lo ferma.
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
@@ -201,7 +201,7 @@ exec "$DIR/runtime/node" server.js --open
  await writeFile(join(stage,`${TITLE}.app`,'Contents','MacOS',ID),lf(`
 #!/bin/sh
 RES=$(CDPATH= cd -- "$(dirname -- "$0")/../Resources" && pwd) || exit 1
-open -a Terminal "$RES/Avvia Gli inquilini.command" && exit 0
+open -a Terminal "$RES/Avvia FamilyGame.command" && exit 0
 cd "$RES/app" && exec "$RES/runtime/node" server.js --open
 `))
  await writeFile(join(stage,`${TITLE}.app`,'Contents','Info.plist'),plist)
@@ -215,8 +215,8 @@ ${TITLE} ${version} per macOS (${arch==='arm64'?'Apple Silicon':'Intel'})
 3. Avvia l'app: si apre il Terminale con il server e il browser con il QR.
    Per chiudere il gioco premi Ctrl+C o chiudi la finestra del Terminale.
 `))
- const exec=new Set([`${TITLE}.app/Contents/MacOS/${ID}`,`${TITLE}.app/Contents/Resources/runtime/node`,`${TITLE}.app/Contents/Resources/Avvia Gli inquilini.command`])
- const name=`GliInquilini-${version}-macos-${arch}.zip`
+ const exec=new Set([`${TITLE}.app/Contents/MacOS/${ID}`,`${TITLE}.app/Contents/Resources/runtime/node`,`${TITLE}.app/Contents/Resources/Avvia FamilyGame.command`])
+ const name=`FamilyGame-${version}-macos-${arch}.zip`
  await writeFile(join(out,name),zip(await entries(stage,'',exec),mtime))
  log('creato dist/'+name)
 }
@@ -300,7 +300,7 @@ Description: Duello horror per due telefoni
 
 if(!version)throw Error('Manca "version" in app/package.json.')
 await mkdir(out,{recursive:true})
-log(`Gli inquilini ${version}, Node ${NODE}, destinazioni: ${targets.join(', ')}`)
+log(`FamilyGame ${version}, Node ${NODE}, destinazioni: ${targets.join(', ')}`)
 for(const t of targets){
  if(t==='win')await buildWindows()
  else if(t==='mac'){await buildMac('arm64');await buildMac('x64')}
